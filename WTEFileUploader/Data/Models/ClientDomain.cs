@@ -51,6 +51,9 @@ public class ClientDomain
     // Max upload size in MB — null = use global Upload:MaxFileSizeBytes
     public int? MaxFileSizeMb { get; set; }
 
+    // Max uploads per hour per IP — null = use global RateLimit:MaxUploadsPerHour
+    public int? MaxUploadsPerHour { get; set; }
+
     // Navigation property
     public virtual ICollection<Upload> Uploads { get; set; } = new List<Upload>();
 }

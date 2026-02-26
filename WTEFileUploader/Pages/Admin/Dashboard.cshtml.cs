@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using WTEFileUploader.Data;
 using WTEFileUploader.Data.Models;
+using WTEFileUploader.Services;
 
 namespace WTEFileUploader.Pages.Admin;
 
 public class DashboardModel : PageModel
 {
     private readonly ApplicationDbContext _context;
+    private readonly IS3Service _s3Service;
     private readonly ILogger<DashboardModel> _logger;
 
     public string AdminEmail { get; set; } = string.Empty;
@@ -27,9 +29,13 @@ public class DashboardModel : PageModel
     public int TotalPages { get; set; }
     public int PageSize { get; set; } = 50;
 
-    public DashboardModel(ApplicationDbContext context, ILogger<DashboardModel> logger)
+    [BindProperty]
+    public Guid DeleteUploadId { get; set; }
+
+    public DashboardModel(ApplicationDbContext context, IS3Service s3Service, ILogger<DashboardModel> logger)
     {
         _context = context;
+        _s3Service = s3Service;
         _logger = logger;
     }
 
@@ -84,6 +90,45 @@ public class DashboardModel : PageModel
         _logger.LogInformation("Admin {Email} viewing dashboard page {Page}", adminEmail, PageNumber);
 
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync()
+    {
+        var adminEmail = HttpContext.Session.GetString("AdminEmail");
+        if (string.IsNullOrEmpty(adminEmail))
+            return RedirectToPage("/Admin/Login");
+
+        var upload = await _context.Uploads
+            .Include(u => u.ClientDomain)
+            .FirstOrDefaultAsync(u => u.UploadID == DeleteUploadId);
+
+        if (upload == null)
+            return RedirectToPage(new { SearchQuery, FilterDomain, PageNumber });
+
+        // Delete S3 object (log warning if it fails — don't block the DB delete)
+        try
+        {
+            await _s3Service.DeleteObjectAsync(upload.S3Path);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to delete S3 object {S3Path} for upload {Id} — continuing with DB delete",
+                upload.S3Path, upload.UploadID);
+        }
+
+        // Decrement domain upload count
+        if (upload.ClientDomain != null && upload.ClientDomain.TotalUploads > 0)
+        {
+            upload.ClientDomain.TotalUploads--;
+        }
+
+        _context.Uploads.Remove(upload);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Admin {Admin} deleted upload {Id} ({FileName})",
+            adminEmail, upload.UploadID, upload.OriginalFileName);
+
+        return RedirectToPage(new { SearchQuery, FilterDomain, PageNumber });
     }
 
     public string FormatFileSize(long bytes)

@@ -411,6 +411,13 @@
                             <div class="form-helper">Blank = use global limit.</div>
                         </div>
 
+                        <div class="form-group">
+                            <label for="MaxUploadsPerHour">Max Uploads / Hour (per IP)</label>
+                            <input type="number" id="MaxUploadsPerHour" asp-for="MaxUploadsPerHour" min="1" max="9999"
+                                   placeholder="@Model.GlobalMaxUploadsPerHour (global default)">
+                            <div class="form-helper">Blank = use global rate limit.</div>
+                        </div>
+
                         <div class="form-group form-full">
                             <label for="AllowedExtensions">Allowed Extensions</label>
                             <textarea id="AllowedExtensions" asp-for="AllowedExtensions" rows="2"

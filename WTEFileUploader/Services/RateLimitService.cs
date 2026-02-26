@@ -25,7 +25,7 @@ public class RateLimitService : IRateLimitService
         }
     }
 
-    public bool IsAllowed(string ipAddress)
+    public bool IsAllowed(string ipAddress, int? maxUploadsOverride = null)
     {
         if (string.IsNullOrWhiteSpace(ipAddress))
         {
@@ -33,39 +33,30 @@ public class RateLimitService : IRateLimitService
             return false;
         }
 
+        var limit = maxUploadsOverride > 0 ? maxUploadsOverride.Value : _maxUploadsPerHour;
         var cacheKey = $"{CacheKeyPrefix}{ipAddress}";
 
         if (!_cache.TryGetValue(cacheKey, out List<DateTime>? uploadTimes))
-        {
             uploadTimes = new List<DateTime>();
-        }
 
         // Remove uploads older than 1 hour (sliding window)
         var oneHourAgo = DateTime.UtcNow.AddHours(-1);
         uploadTimes = uploadTimes!.Where(t => t > oneHourAgo).ToList();
 
-        // Check if limit exceeded
-        if (uploadTimes.Count >= _maxUploadsPerHour)
+        if (uploadTimes.Count >= limit)
         {
-            _logger.LogWarning("Rate limit exceeded for IP {IPAddress}", ipAddress);
+            _logger.LogWarning("Rate limit exceeded for IP {IPAddress} (limit={Limit})", ipAddress, limit);
             return false;
         }
 
-        // Record this attempt
         uploadTimes.Add(DateTime.UtcNow);
+        _cache.Set(cacheKey, uploadTimes, new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromHours(1)));
 
-        // Update cache
-        var cacheOptions = new MemoryCacheEntryOptions()
-            .SetAbsoluteExpiration(TimeSpan.FromHours(1));
-        _cache.Set(cacheKey, uploadTimes, cacheOptions);
-
-        _logger.LogDebug("Rate limit check passed for IP {IPAddress} ({Count}/{Max})",
-            ipAddress, uploadTimes.Count, _maxUploadsPerHour);
-
+        _logger.LogDebug("Rate limit check passed for IP {IPAddress} ({Count}/{Limit})", ipAddress, uploadTimes.Count, limit);
         return true;
     }
 
-    public int GetRemainingAttempts(string ipAddress)
+    public int GetRemainingAttempts(string ipAddress, int? maxUploadsOverride = null)
     {
         if (string.IsNullOrWhiteSpace(ipAddress))
         {
@@ -73,16 +64,14 @@ public class RateLimitService : IRateLimitService
             return 0;
         }
 
+        var limit = maxUploadsOverride > 0 ? maxUploadsOverride.Value : _maxUploadsPerHour;
         var cacheKey = $"{CacheKeyPrefix}{ipAddress}";
 
         if (!_cache.TryGetValue(cacheKey, out List<DateTime>? uploadTimes))
-        {
-            return _maxUploadsPerHour;
-        }
+            return limit;
 
         var oneHourAgo = DateTime.UtcNow.AddHours(-1);
         var recentUploads = uploadTimes!.Count(t => t > oneHourAgo);
-
-        return Math.Max(0, _maxUploadsPerHour - recentUploads);
+        return Math.Max(0, limit - recentUploads);
     }
 }

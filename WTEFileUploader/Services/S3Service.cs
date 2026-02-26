@@ -220,6 +220,16 @@ public class S3Service : IS3Service, IDisposable
         }
     }
 
+    public async Task DeleteObjectAsync(string s3Path)
+    {
+        if (string.IsNullOrWhiteSpace(s3Path))
+            throw new ArgumentException("S3 path cannot be empty", nameof(s3Path));
+
+        _logger.LogInformation("Deleting S3 object: {S3Path}", s3Path);
+        await _s3Client.DeleteObjectAsync(_bucketName, s3Path);
+        _logger.LogInformation("Deleted S3 object: {S3Path}", s3Path);
+    }
+
     public void Dispose()
     {
         _s3Client?.Dispose();

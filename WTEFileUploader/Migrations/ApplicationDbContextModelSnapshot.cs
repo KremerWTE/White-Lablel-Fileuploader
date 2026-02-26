@@ -130,6 +130,9 @@ namespace WTEFileUploader.Migrations
                     b.Property<int?>("MaxFileSizeMb")
                         .HasColumnType("int");
 
+                    b.Property<int?>("MaxUploadsPerHour")
+                        .HasColumnType("int");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");

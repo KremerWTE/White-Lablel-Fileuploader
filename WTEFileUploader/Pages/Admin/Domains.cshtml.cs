@@ -44,6 +44,9 @@ public class DomainsModel : PageModel
     [BindProperty] public string? NotificationEmail { get; set; }
     [BindProperty] public string? AllowedExtensions { get; set; }
     [BindProperty] public int? MaxFileSizeMb { get; set; }
+    [BindProperty] public int? MaxUploadsPerHour { get; set; }
+
+    public int GlobalMaxUploadsPerHour => _configuration.GetValue<int>("RateLimit:MaxUploadsPerHour", 10);
 
     public DomainsModel(
         ApplicationDbContext context,
@@ -82,6 +85,7 @@ public class DomainsModel : PageModel
                 NotificationEmail    = d.NotificationEmail;
                 AllowedExtensions    = d.AllowedExtensions;
                 MaxFileSizeMb        = d.MaxFileSizeMb;
+                MaxUploadsPerHour    = d.MaxUploadsPerHour;
             }
         }
         else if (Clone.HasValue)
@@ -100,6 +104,7 @@ public class DomainsModel : PageModel
                 NotificationEmail    = src.NotificationEmail;
                 AllowedExtensions    = src.AllowedExtensions;
                 MaxFileSizeMb        = src.MaxFileSizeMb;
+                MaxUploadsPerHour    = src.MaxUploadsPerHour;
             }
         }
 
@@ -195,6 +200,7 @@ public class DomainsModel : PageModel
             NotificationEmail    = source.NotificationEmail,
             AllowedExtensions    = source.AllowedExtensions,
             MaxFileSizeMb        = source.MaxFileSizeMb,
+            MaxUploadsPerHour    = source.MaxUploadsPerHour,
         };
 
         _context.ClientDomains.Add(clone);
@@ -223,6 +229,7 @@ public class DomainsModel : PageModel
         domain.NotificationEmail    = null;
         domain.AllowedExtensions    = null;
         domain.MaxFileSizeMb        = null;
+        domain.MaxUploadsPerHour    = null;
         // IsActive intentionally kept
 
         await _context.SaveChangesAsync();
@@ -240,9 +247,10 @@ public class DomainsModel : PageModel
         d.BrandingPortalName   != null;
 
     public bool HasSettings(ClientDomain d) =>
-        d.NotificationEmail != null ||
-        d.AllowedExtensions != null ||
-        d.MaxFileSizeMb.HasValue;
+        d.NotificationEmail  != null ||
+        d.AllowedExtensions  != null ||
+        d.MaxFileSizeMb.HasValue     ||
+        d.MaxUploadsPerHour.HasValue;
 
     private void MapFormToDomain(ClientDomain d)
     {
@@ -256,6 +264,7 @@ public class DomainsModel : PageModel
         d.NotificationEmail    = Nullify(NotificationEmail);
         d.AllowedExtensions    = Nullify(AllowedExtensions);
         d.MaxFileSizeMb        = MaxFileSizeMb;
+        d.MaxUploadsPerHour    = MaxUploadsPerHour;
     }
 
     private static string? Nullify(string? s) =>
