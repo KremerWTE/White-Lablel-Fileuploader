@@ -1,263 +1,104 @@
 # Next Steps - WTE File Upload Portal
 
-**Last Updated:** 2026-01-03
-**Current Branch:** pateep_dev_branch
-**Current Phase:** Repository Reorganization
-**Overall Progress:** 28% complete (9/32 items)
+**Last Updated:** 2026-02-26
+**Current Branch:** main
+**Overall Progress:** Feature-complete for v1 — awaiting production deployment
 
 ---
 
-## 🎯 Current Focus
+## ✅ Completed (as of 2026-02-26)
 
-**Session Goal:** Repository reorganization and documentation consolidation
-**Sprint:** Sprint 0 - Production Deployment (Pending)
+### Core Upload Portal
+- [x] Multi-file upload with S3 presigned URLs (chunked, up to 5 GB)
+- [x] Email-domain-based session flow
+- [x] Rate limiting (global `MaxUploadsPerHour`)
+- [x] Allowed file extension enforcement
+- [x] Max file size enforcement
+- [x] Upload notification emails (sales team)
+- [x] Admin OTP login (magic code via email)
+- [x] Admin dashboard with search, domain filter, pagination
+- [x] Admin logs viewer
+- [x] Health check page
+
+### White-Label Client Management
+- [x] Per-domain branding overrides (company name, logo, portal name, support email)
+- [x] Per-domain operational settings (allowed extensions, max file size, notification email)
+- [x] Per-domain IsActive gate — inactive domains receive 403 on upload
+- [x] Admin UI: create, edit, clone, deactivate clients (Admin → Domains)
+- [x] Subdomain routing — `upload.client.com` auto-applies client branding before login
+- [x] 7 white-label clients pre-seeded: HIPAADocs, HiredTechs, DashboardasaService,
+      Prop-Trax, Moblz, LegacySafe, RBC
+
+### Admin Tools
+- [x] Admin user management UI (Admin → Admins): add, activate/deactivate, remove admins
+- [x] Upload counts in Domains list link to Dashboard filtered by domain
+- [x] Dangerous file extensions removed from global allow-list
+      (`.env`, `.key`, `.pem`, `.sql`, `.ini`, etc.)
 
 ---
 
-## ⚡ Immediate Next Tasks (Priority Order)
+## 🔴 Blocking — Production Go-Live
 
-### 1. Deploy Repository Reorganization to Production ⏳ READY
-- [x] Repository reorganization complete (30 files)
-- [x] All documentation updated
-- [x] Stage workflow fix (remove duplicate trigger)
-- [x] Pushed to pateep_dev_branch
-- [ ] Create PR: pateep_dev_branch → stage (next session)
-- [ ] Merge to stage (no squash)
-- [ ] Create PR: stage → main (no squash)
-- [ ] Deploy to production
+### 1. Push to GitHub Remote
+**Status:** Local repo only — no remote configured
+**Action:** Provide the GitHub remote URL, then:
+```
+git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
+git push -u origin main
+```
 
-### 2. Decide on Credential Security Approach 🚨 BLOCKED - USER DECISION
-**Options:**
-- **Option A:** Add appsettings to .gitignore, remove from tracking, rotate credentials
-- **Option B:** Keep appsettings tracked (current user request)
-
-**Current Status:** User requested NOT to ignore appsettings for now
-**Impact:** CRITICAL security issue #1 remains unaddressed
-**Action Required:** User decision on long-term approach
-
-### 3. Production Deployment Setup 👤 USER ACTION REQUIRED
+### 2. Production Deployment
 **Status:** Pending IIS server setup
-**Estimated Time:** 3-4 hours (human)
-
-**Required Steps:**
+**Action (user):** See `.github/workflows/SETUP_GUIDE.md`
 - [ ] Create IIS website `WTE_File_Uploader`
 - [ ] Create IIS app pool `WTE_File_Uploader`
 - [ ] Configure SSL certificate for https://fileuploader.wte.net
-- [ ] Add GitHub Secrets (4 email notification secrets)
-- [ ] Place production `appsettings.Production.json`
-- [ ] Test deployment workflow
-- [ ] Deploy to production
-- [ ] Monitor for 24 hours
+- [ ] Add GitHub Secrets (AWS keys, SMTP credentials)
+- [ ] Place production `appsettings.Production.json` on server
+- [ ] Run deployment workflow and smoke test
 
-**Documentation:** See `.github/workflows/SETUP_GUIDE.md`
+### 3. Logo URLs for White-Label Clients
+**Status:** Clients seeded with company/portal names but no logos
+**Action (user):** Admin → Domains → Edit each client → paste Logo URL:
+- HIPAADocs
+- HiredTechs
+- Dashboard as a Service
+- Prop-Trax
+- Moblz
+- LegacySafe
+- RBC
 
----
-
-## 📋 Sprint 0: Production Deployment Checklist
-
-### Pre-Deployment
-- [ ] IIS website configured
-- [ ] IIS app pool configured
-- [ ] SSL certificate installed
-- [ ] GitHub Secrets added
-- [ ] Production config file placed
-
-### Deployment Testing
-- [ ] Test workflow manually (workflow_dispatch)
-- [ ] Verify IIS modules load correctly
-- [ ] Verify directory auto-creation
-- [ ] Test backup creation and retention
-- [ ] Test deployment preserves config
-- [ ] Test smoke tests
-- [ ] Test email notifications
-
-### Post-Deployment
-- [ ] Application accessible at https://fileuploader.wte.net
-- [ ] All smoke tests passing
-- [ ] Email notifications working
-- [ ] No errors in logs
-- [ ] 24-hour monitoring complete
+### 4. Credential Security Decision
+**Status:** DB password, AWS keys, and SMTP password are in `appsettings.json`
+which is tracked in git
+**Options:**
+- **Option A (recommended):** Add `appsettings.json` to `.gitignore`, rotate all
+  credentials, use `appsettings.Production.json` (not tracked) on the server
+- **Option B:** Keep as-is (current — accepts the risk)
 
 ---
 
-## 🔴 Critical Items Awaiting Action
+## 🟡 Optional Improvements (post-launch)
 
-### Item #1: Remove Hardcoded Credentials ⚠️ URGENT
-**Status:** Pending user decision on .gitignore approach
-**Effort:** 2-3 hours
-**Risk:** CRITICAL - credentials exposed in git history
-
-**Current Situation:**
-- Database password, AWS keys, SMTP password in appsettings files
-- Files currently tracked in git
-- User requested to skip .gitignore changes for now
-
-**Next Actions:**
-1. User decision on security approach
-2. If proceeding: Rotate all credentials immediately
-3. Remove from git history using BFG
-4. Update deployment documentation
-
-### Item #2: Remove Dangerous File Extensions
-**Status:** Ready to implement
-**Effort:** 30 minutes
-**Risk:** HIGH - security exposure
-
-**Current Issue:**
-- Dangerous extensions allowed: `.env`, `.key`, `.pem`, `.pfx`, `.sql`, `.ini`, `.toml`
-
-**Next Actions:**
-1. Update allowed extensions list in appsettings
-2. Test upload rejection
-3. Update documentation
+| # | Feature | Effort | Notes |
+|---|---------|--------|-------|
+| 5 | **Per-domain rate limit** | Small | Currently global `MaxUploadsPerHour:10`; add `MaxUploadsPerHour` column to `ClientDomains` |
+| 6 | **Delete upload from admin** | Small | Dashboard rows have no delete; would remove DB record + S3 object |
+| 7 | **Download link in admin** | Small | Dashboard rows could link directly to the S3 presigned URL for quick review |
+| 8 | **Subdomain DNS setup** | User action | Point `upload.hipaadocs.com` etc. to the portal server and add host bindings in IIS |
 
 ---
 
-## 📊 Recent Progress
+## 📁 Key File Locations
 
-### Completed This Session (2026-01-03)
-- ✅ Updated .gitignore with .claude/settings.local.json
-- ✅ Restored CLAUDE.md to root (critical startup file)
-- ✅ Created MASTER_TODO.md (comprehensive task list)
-- ✅ Created MASTER_PROJECT_PLAN.md (high-level strategy)
-- ✅ Created NEXT_STEPS.md (this file)
-- ✅ Merged START_HERE.md into README.md
-- ✅ Reorganized 30 files per FILE_ORGANIZATION_DIRECTIVE
-- ✅ Created comprehensive session summary (351 lines)
-- ✅ Fixed stage workflow duplicate trigger issue
-- ✅ Cleaned up workflow run logs
-- ✅ Created PRs: pateep_dev_branch → stage → main
-- ✅ Cancelled production deployment (user decision)
-- ✅ Pushed workflow fix to pateep_dev_branch
-
-### Completed Last Session (2025-12-11)
-- ✅ Complete CI/CD pipeline testing
-- ✅ curl SMTP email notification validation
-- ✅ Multi-recipient support verified
-- ✅ Self-hosted runner issue resolved
-- ✅ Comprehensive test report created
-
----
-
-## 🎯 This Week's Goals
-
-1. **Complete repository reorganization**
-   - Archive old planning documents
-   - Move files to proper locations per FILE_ORGANIZATION_DIRECTIVE
-   - Update all documentation references
-   - Commit and push changes
-
-2. **Decide on security approach**
-   - User decision on credential handling
-   - Plan credential rotation if approved
-
-3. **Begin production deployment**
-   - IIS setup (user action)
-   - GitHub Secrets configuration
-   - Initial deployment test
-
----
-
-## 📁 File Reorganization Status
-
-### Completed Moves
-- [x] `SESSION_SUMMARY_2025-11-11_SESSION4.md` → `sessions/recent/2025-11-11_session4.md`
-- [x] `CLAUDE.md` (removed - duplicate of `.claude/CLAUDE.md`)
-
-### Pending Moves
-- [ ] `TODO.md` → Archive to `docs/archive/TODO-2026-01-03.md`
-- [ ] `PROJECT_PLAN.md` → Archive to `docs/archive/PROJECT_PLAN-2026-01-03.md`
-- [ ] `prompt.md` → Move to `docs/planning/startup-prompt.md`
-- [ ] `DATABASE_SETUP.md` → Move to `docs/setup/database-setup.md`
-- [ ] `START_HERE.md` → Decide: keep in root or move to `docs/guides/`
-
-### New Files Created
-- [x] `MASTER_TODO.md` (root)
-- [x] `MASTER_PROJECT_PLAN.md` (root)
-- [x] `NEXT_STEPS.md` (root)
-
----
-
-## 🔄 Documentation Updates Needed
-
-After file reorganization, update references in:
-- [ ] `.claude/SESSION_STARTUP_DIRECTIVE.md`
-- [ ] `.claude/FILE_ORGANIZATION_DIRECTIVE.md`
-- [ ] `README.md`
-- [ ] `.github/workflows/SETUP_GUIDE.md`
-- [ ] `.github/workflows/QUICK_REFERENCE.md`
-- [ ] `docs/PROJECT_STATUS_AND_ROADMAP.md`
-
----
-
-## 💡 Decision Points
-
-### 1. START_HERE.md Location
-**Question:** Keep in root or move to docs/guides/?
-**Consideration:** Navigation document, helpful in root for new developers
-**Recommendation:** Keep in root, update to reference new file locations
-
-### 2. DATABASE_SETUP.md
-**Current:** Root
-**Should be:** docs/setup/database-setup.md
-**Action:** Move and update references
-
-### 3. Sessions Directory Organization
-**Current:** sessions/recent/
-**Needs:** Archive old sessions to sessions/archive/YYYY-MM/
-**Action:** Move December 2025 sessions to sessions/archive/2025-12/
-
----
-
-## 📞 Blocked Items Requiring User Input
-
-1. **Credential Security Approach**
-   - Decision needed on .gitignore vs tracked appsettings
-   - Credential rotation approval
-
-2. **IIS Production Setup**
-   - Server access and configuration
-   - SSL certificate installation
-   - Production config placement
-
-3. **File Reorganization Decisions**
-   - Confirm START_HERE.md should stay in root
-   - Any additional files to preserve/move
-
----
-
-## 🎯 Success Criteria for Current Session
-
-- [x] MASTER_TODO.md created
-- [x] MASTER_PROJECT_PLAN.md created
-- [x] NEXT_STEPS.md created
-- [ ] Old planning files archived
-- [ ] Planning documents moved to docs/planning/
-- [ ] Setup documents moved to docs/setup/
-- [ ] All documentation references updated
-- [ ] Changes committed and pushed
-
----
-
-## 📚 Quick Reference Links
-
-**Planning:**
-- `MASTER_TODO.md` - Comprehensive task list
-- `MASTER_PROJECT_PLAN.md` - High-level strategy and roadmap
-- `NEXT_STEPS.md` - This file (current focus)
-
-**Documentation:**
-- `README.md` - Project overview
-- `.github/workflows/SETUP_GUIDE.md` - Deployment setup
-- `docs/PROJECT_STATUS_AND_ROADMAP.md` - Detailed status
-
-**Directives:**
-- `.claude/SESSION_STARTUP_DIRECTIVE.md` - Session startup protocol
-- `.claude/FILE_ORGANIZATION_DIRECTIVE.md` - File organization rules
-- `.claude/git-workflow-directive.md` - Git workflow safety
-
----
-
-**Status:** 🟡 Partial - Repository reorganization in progress
-**Next Session:** Continue reorganization, await user decisions
-**Blocking Issues:** 2 (credential approach, IIS setup)
+| File | Purpose |
+|------|---------|
+| `WTEFileUploader/appsettings.json` | All configuration (DB, AWS, email, branding) |
+| `WTEFileUploader/Program.cs` | App startup, service registration, seeder |
+| `WTEFileUploader/Data/ClientDomainSeeder.cs` | Idempotent seed for 7 white-label clients |
+| `WTEFileUploader/Config/BrandingResolver.cs` | Per-domain branding + subdomain routing |
+| `WTEFileUploader/Pages/Admin/Domains.cshtml` | Client management UI |
+| `WTEFileUploader/Pages/Admin/Admins.cshtml` | Admin user management UI |
+| `WTEFileUploader/Migrations/` | EF Core migration history |
+| `.github/workflows/SETUP_GUIDE.md` | Production deployment instructions |
+| `docs/setup/seed-clients.ps1` | PowerShell fallback seeder for DB |
