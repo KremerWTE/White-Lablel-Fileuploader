@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #1a1a1a; color: #f0f0f0; padding: 20px; margin: 0; }
+        .container { max-width: 700px; margin: 0 auto; background-color: #2d2d2d; padding: 30px; border-radius: 8px; }
+        .logo { text-align: center; margin-bottom: 30px; }
+        .logo img { max-width: 200px; }
+        h1 { color: #f0f0f0; font-size: 24px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #4a4a4a; }
+        th { background-color: #1a1a1a; font-weight: bold; }
+        .notes { background-color: #1a1a1a; padding: 15px; border-radius: 4px; margin: 20px 0; }
+        .footer { text-align: center; margin-top: 30px; font-size: 14px; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <img src="{{logoUrl}}" alt="{{logoAlt}}">
+        </div>
+        <h1>New File Upload</h1>
+        <p>A client has uploaded a new file to the {{portalName}}.</p>
+        <table>
+            <tr>
+                <th>Field</th>
+                <th>Value</th>
+            </tr>
+            <tr>
+                <td>Uploader Email</td>
+                <td>{{uploaderEmail}}</td>
+            </tr>
+            <tr>
+                <td>Client Domain</td>
+                <td>{{clientDomain}}</td>
+            </tr>
+            <tr>
+                <td>Filename</td>
+                <td>{{fileName}}</td>
+            </tr>
+            <tr>
+                <td>File (with GUID)</td>
+                <td>{{fileNameWithGuid}}</td>
+            </tr>
+            <tr>
+                <td>File Size</td>
+                <td>{{fileSize}}</td>
+            </tr>
+            <tr>
+                <td>Upload Date</td>
+                <td>{{uploadDate}}</td>
+            </tr>
+        </table>
+        <div class="notes">
+            <strong>Notes from uploader:</strong><br>
+            {{notes}}
+        </div>
+        <p>Log in to the admin portal to download and review the file.</p>
+        <div class="footer">
+            <p>&copy; {{companyName}}. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

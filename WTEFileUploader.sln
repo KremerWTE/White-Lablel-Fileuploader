@@ -1,0 +1,146 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WTEFileUploader", "WTEFileUploader\WTEFileUploader.csproj", "{7070465A-0A9B-4B43-AE24-333067EBF854}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WTEFileUploader.Tests", "WTEFileUploader.Tests\WTEFileUploader.Tests.csproj", "{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+	ProjectSection(SolutionItems) = preProject
+		.gitattributes = .gitattributes
+		.gitignore = .gitignore
+		DATABASE_SETUP.md = DATABASE_SETUP.md
+		PROJECT_PLAN.md = PROJECT_PLAN.md
+		prompt.md = prompt.md
+		README.md = README.md
+		START_HERE.md = START_HERE.md
+		TODO.md = TODO.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+	ProjectSection(SolutionItems) = preProject
+		docs\LOG_ERROR_ANALYSIS_2025-11-11.md = docs\LOG_ERROR_ANALYSIS_2025-11-11.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "guides", "guides", "{C3D4E5F6-7890-ABCD-EF12-34567890ABCD}"
+	ProjectSection(SolutionItems) = preProject
+		docs\guides\PDF_AUTO_OPEN_FAQ.md = docs\guides\PDF_AUTO_OPEN_FAQ.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "reference", "reference", "{D4E5F678-90AB-CDEF-1234-567890ABCDEF}"
+	ProjectSection(SolutionItems) = preProject
+		docs\reference\IMPLEMENTATION_NOTES.md = docs\reference\IMPLEMENTATION_NOTES.md
+		docs\reference\LOGGING_IMPROVEMENTS.md = docs\reference\LOGGING_IMPROVEMENTS.md
+		docs\reference\WORKFLOW_IMPROVEMENTS.md = docs\reference\WORKFLOW_IMPROVEMENTS.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "archive", "archive", "{E6F78901-2345-6789-ABCD-EF1234567891}"
+	ProjectSection(SolutionItems) = preProject
+		docs\archive\CONFIGURATION_TEST_RESULTS.md = docs\archive\CONFIGURATION_TEST_RESULTS.md
+		docs\archive\DEPLOYMENT.md = docs\archive\DEPLOYMENT.md
+		docs\archive\IMPLEMENTATION_PLAN-2025-11-11.md = docs\archive\IMPLEMENTATION_PLAN-2025-11-11.md
+		docs\archive\load-session-memory.ps1 = docs\archive\load-session-memory.ps1
+		docs\archive\ORIGINAL_DESIGN-2025-01-04.md = docs\archive\ORIGINAL_DESIGN-2025-01-04.md
+		docs\archive\ORIGINAL_IMPLEMENTATION-2025-01-04.md = docs\archive\ORIGINAL_IMPLEMENTATION-2025-01-04.md
+		docs\archive\PROJECT_DESCRIPTION.md = docs\archive\PROJECT_DESCRIPTION.md
+		docs\archive\QUICK_START_TESTING.md = docs\archive\QUICK_START_TESTING.md
+		docs\archive\README.md = docs\archive\README.md
+		docs\archive\SESSION_FILES_INDEX.md = docs\archive\SESSION_FILES_INDEX.md
+		docs\archive\SESSION_MEMORY.md = docs\archive\SESSION_MEMORY.md
+		docs\archive\SESSION_MEMORY_2025-11-10.md = docs\archive\SESSION_MEMORY_2025-11-10.md
+		docs\archive\SESSION_MEMORY_2025-11-11.md = docs\archive\SESSION_MEMORY_2025-11-11.md
+		docs\archive\SESSION_NOTES_START_HERE.md = docs\archive\SESSION_NOTES_START_HERE.md
+		docs\archive\SESSION_SAVE_SUMMARY.md = docs\archive\SESSION_SAVE_SUMMARY.md
+		docs\archive\SESSION_SUMMARY_2025-11-11_FINAL.md = docs\archive\SESSION_SUMMARY_2025-11-11_FINAL.md
+		docs\archive\STRUCTURE.md = docs\archive\STRUCTURE.md
+		docs\archive\TESTING_SUMMARY.md = docs\archive\TESTING_SUMMARY.md
+		docs\archive\TEST_PLAN-DirectS3Upload.md = docs\archive\TEST_PLAN-DirectS3Upload.md
+		docs\archive\TODO-2025-11-11.md = docs\archive\TODO-2025-11-11.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "scripts", "scripts", "{E5F67890-ABCD-EF12-3456-7890ABCDEF12}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "testing", "testing", "{F6789012-3456-7890-ABCD-EF1234567890}"
+	ProjectSection(SolutionItems) = preProject
+		scripts\testing\create-test-files.ps1 = scripts\testing\create-test-files.ps1
+		scripts\testing\test-database.ps1 = scripts\testing\test-database.ps1
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "configuration", "configuration", "{01234567-89AB-CDEF-0123-456789ABCDEF}"
+	ProjectSection(SolutionItems) = preProject
+		scripts\configuration\check-s3-cors.ps1 = scripts\configuration\check-s3-cors.ps1
+		scripts\configuration\test-configuration.ps1 = scripts\configuration\test-configuration.ps1
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "config", "config", "{12345678-9ABC-DEF0-1234-56789ABCDEF0}"
+	ProjectSection(SolutionItems) = preProject
+		config\cors.json = config\cors.json
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{23456789-ABCD-EF01-2345-6789ABCDEF01}"
+	ProjectSection(SolutionItems) = preProject
+		.github\workflows\deploy-to-iis.yml = .github\workflows\deploy-to-iis.yml
+		.github\workflows\EMAIL_NOTIFICATION_SETUP.md = .github\workflows\EMAIL_NOTIFICATION_SETUP.md
+		.github\workflows\IIS_DEPLOYMENT_GUIDE.md = .github\workflows\IIS_DEPLOYMENT_GUIDE.md
+		.github\workflows\INDEX.md = .github\workflows\INDEX.md
+		.github\workflows\QUICK_REFERENCE.md = .github\workflows\QUICK_REFERENCE.md
+		.github\workflows\README.md = .github\workflows\README.md
+		.github\workflows\SELF_HOSTED_RUNNER_SETUP.md = .github\workflows\SELF_HOSTED_RUNNER_SETUP.md
+		.github\workflows\SETUP_GUIDE.md = .github\workflows\SETUP_GUIDE.md
+		.github\workflows\stage-build-test.yml = .github\workflows\stage-build-test.yml
+		.github\workflows\test-email.yml = .github\workflows\test-email.yml
+		.github\workflows\UPDATE_RUNNER_LABELS.md = .github\workflows\UPDATE_RUNNER_LABELS.md
+		.github\workflows\VERIFY_IIS_MODULES.md = .github\workflows\VERIFY_IIS_MODULES.md
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Debug|x64.Build.0 = Debug|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Debug|x86.Build.0 = Debug|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Release|x64.ActiveCfg = Release|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Release|x64.Build.0 = Release|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Release|x86.ActiveCfg = Release|Any CPU
+		{7070465A-0A9B-4B43-AE24-333067EBF854}.Release|x86.Build.0 = Release|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Debug|x64.Build.0 = Debug|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Debug|x86.Build.0 = Debug|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Release|x64.ActiveCfg = Release|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Release|x64.Build.0 = Release|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Release|x86.ActiveCfg = Release|Any CPU
+		{8F7C9A2B-1D4E-4C5F-9A8B-7E6D5C4A3B2F}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C3D4E5F6-7890-ABCD-EF12-34567890ABCD} = {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+		{D4E5F678-90AB-CDEF-1234-567890ABCDEF} = {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+		{E6F78901-2345-6789-ABCD-EF1234567891} = {A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+		{F6789012-3456-7890-ABCD-EF1234567890} = {E5F67890-ABCD-EF12-3456-7890ABCDEF12}
+		{01234567-89AB-CDEF-0123-456789ABCDEF} = {E5F67890-ABCD-EF12-3456-7890ABCDEF12}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {8BBF4E8A-4993-4847-9B9B-6FD8A413EC56}
+	EndGlobalSection
+EndGlobal

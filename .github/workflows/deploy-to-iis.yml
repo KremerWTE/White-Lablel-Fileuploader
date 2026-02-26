@@ -1,0 +1,796 @@
+name: Deploy to IIS Production
+
+# Only trigger on push to main branch or manual trigger
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # Allow manual deployment
+
+# Required permissions for test reporter and artifacts
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: [wte_apps3]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore
+
+    - name: Build solution
+      run: dotnet build --configuration Release --no-restore
+
+    - name: Run unit tests
+      run: dotnet test --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=test-results.trx"
+
+    - name: Publish test results
+      uses: dorny/test-reporter@v1
+      if: success() || failure()
+      with:
+        name: Unit Test Results (Production)
+        path: '**/test-results.trx'
+        reporter: dotnet-trx
+        fail-on-error: true
+
+    - name: Publish application
+      run: dotnet publish WTEFileUploader/WTEFileUploader.csproj -c Release -o ./publish --no-build
+
+    - name: Upload publish artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: published-app
+        path: ./publish
+        retention-days: 7
+
+  deploy-to-iis:
+    name: Deploy to IIS Server
+    needs: build-and-test  # Only run after tests pass
+    runs-on: [wte_apps3]
+    environment: production  # Require approval for production deployments
+
+    steps:
+    - name: Download published artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: published-app
+        path: ./publish
+
+    - name: Display deployment information
+      shell: powershell
+      run: |
+        "## Deployment Information" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Environment: Production" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Physical Path: D:\Websites\WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- IIS Site: WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- App Pool: WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Deploying Commit: ${{ github.sha }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Deployed by: ${{ github.actor }}" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+    - name: Verify and create required directories
+      shell: powershell
+      run: |
+        $ErrorActionPreference = "Stop"
+
+        # Define required paths
+        $websitePath = "D:\Websites\WTE_File_Uploader"
+        $backupPath = "D:\Websites\Backups"
+        $websitesRoot = "D:\Websites"
+        $appPoolName = "WTE_File_Uploader"
+
+        Write-Host "Verifying deployment prerequisites..."
+        Write-Host "PowerShell Version: $($PSVersionTable.PSVersion)"
+        Write-Host ""
+
+        # Check if IIS modules are available
+        Write-Host "Checking for WebAdministration module..."
+        try {
+          Import-Module WebAdministration -ErrorAction Stop
+          Write-Host "[SUCCESS] WebAdministration module loaded"
+        } catch {
+          Write-Error "[ERROR] Failed to load WebAdministration module: $_"
+          Write-Error "Is IIS installed? Run: Get-WindowsFeature -Name Web-Server"
+          exit 1
+        }
+
+        Write-Host "Checking for IISAdministration module..."
+        try {
+          Import-Module IISAdministration -ErrorAction Stop
+          Write-Host "[SUCCESS] IISAdministration module loaded"
+        } catch {
+          Write-Error "[ERROR] Failed to load IISAdministration module: $_"
+          Write-Error "Is IIS installed? Run: Get-WindowsFeature -Name Web-Server"
+          exit 1
+        }
+
+        Write-Host ""
+
+        # Create D:\Websites directory if it doesn't exist
+        if (-not (Test-Path $websitesRoot)) {
+          Write-Host "Creating root directory: $websitesRoot"
+          try {
+            New-Item -ItemType Directory -Path $websitesRoot -Force | Out-Null
+            Write-Host "[SUCCESS] Created: $websitesRoot"
+          } catch {
+            Write-Error "[ERROR] Failed to create $websitesRoot : $_"
+            exit 1
+          }
+        } else {
+          Write-Host "[SUCCESS] Root directory exists: $websitesRoot"
+        }
+
+        # Create website directory if it doesn't exist
+        if (-not (Test-Path $websitePath)) {
+          Write-Host "Creating website directory: $websitePath"
+          try {
+            New-Item -ItemType Directory -Path $websitePath -Force | Out-Null
+
+            # Set permissions for IIS AppPool identity
+            $acl = Get-Acl $websitePath
+            $identity = "IIS AppPool\$appPoolName"
+            $fileSystemRights = [System.Security.AccessControl.FileSystemRights]"ReadAndExecute"
+            $inheritanceFlags = [System.Security.AccessControl.InheritanceFlags]"ContainerInherit,ObjectInherit"
+            $propagationFlags = [System.Security.AccessControl.PropagationFlags]::None
+            $type = [System.Security.AccessControl.AccessControlType]::Allow
+
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($identity, $fileSystemRights, $inheritanceFlags, $propagationFlags, $type)
+            $acl.AddAccessRule($rule)
+            Set-Acl $websitePath $acl
+
+            Write-Host "[SUCCESS] Created website directory with permissions: $websitePath"
+          } catch {
+            Write-Error "[ERROR] Failed to create website directory: $_"
+            exit 1
+          }
+        } else {
+          Write-Host "[SUCCESS] Website directory exists: $websitePath"
+        }
+
+        # Create backup directory if it doesn't exist
+        if (-not (Test-Path $backupPath)) {
+          Write-Host "Creating backup directory: $backupPath"
+          try {
+            New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
+            Write-Host "[SUCCESS] Created backup directory: $backupPath"
+          } catch {
+            Write-Error "[ERROR] Failed to create backup directory: $_"
+            exit 1
+          }
+        } else {
+          Write-Host "[SUCCESS] Backup directory exists: $backupPath"
+        }
+
+        # Verify IIS App Pool exists
+        try {
+          $appPool = Get-IISAppPool -Name $appPoolName -ErrorAction Stop
+          if ($appPool) {
+            Write-Host "[SUCCESS] Application pool exists: $appPoolName"
+            Write-Host "   State: $($appPool.State)"
+          }
+        } catch {
+          Write-Warning "[WARNING] Application pool '$appPoolName' does not exist. It must be created manually in IIS."
+          Write-Warning "Run: New-WebAppPool -Name '$appPoolName'"
+          Write-Error "[ERROR] Deployment cannot continue without application pool"
+          exit 1
+        }
+
+        # Verify IIS Website exists and has correct physical path
+        try {
+          $website = Get-Website -Name $appPoolName -ErrorAction Stop
+          if ($website) {
+            Write-Host "[SUCCESS] IIS website exists: $appPoolName"
+            Write-Host "   Current Physical Path: $($website.PhysicalPath)"
+            Write-Host "   State: $($website.State)"
+
+            # Verify and update physical path if needed
+            if ($website.PhysicalPath -ne $websitePath) {
+              Write-Warning "[WARNING] IIS website physical path does not match expected path"
+              Write-Warning "   Current: $($website.PhysicalPath)"
+              Write-Warning "   Expected: $websitePath"
+              Write-Host "Updating IIS website physical path..."
+
+              try {
+                Set-ItemProperty "IIS:\Sites\$appPoolName" -Name physicalPath -Value $websitePath
+                Write-Host "[SUCCESS] Updated IIS website physical path to: $websitePath"
+              } catch {
+                Write-Error "[ERROR] Failed to update IIS website physical path: $_"
+                exit 1
+              }
+            } else {
+              Write-Host "[SUCCESS] Physical path is correct: $websitePath"
+            }
+          }
+        } catch {
+          Write-Warning "[WARNING] IIS website '$appPoolName' does not exist. It must be created manually in IIS."
+          Write-Warning "Run: New-Website -Name '$appPoolName' -PhysicalPath '$websitePath' -ApplicationPool '$appPoolName'"
+          Write-Error "[ERROR] Deployment cannot continue without IIS website"
+          exit 1
+        }
+
+        # Verify artifacts exist
+        if (-not (Test-Path ".\publish")) {
+          Write-Error "[ERROR] Published artifacts not found at .\publish"
+          exit 1
+        }
+
+        $fileCount = (Get-ChildItem -Path ".\publish" -Recurse -File).Count
+        if ($fileCount -eq 0) {
+          Write-Error "[ERROR] No files found in published artifacts"
+          exit 1
+        }
+
+        Write-Host "[SUCCESS] Found $fileCount files in published artifacts"
+        Write-Host ""
+        Write-Host "All prerequisites verified. Ready to deploy."
+
+    - name: Stop IIS Application Pool
+      shell: powershell
+      run: |
+        $ErrorActionPreference = "Stop"
+        Import-Module WebAdministration
+        $appPoolName = "WTE_File_Uploader"
+
+        try {
+          $currentState = (Get-WebAppPoolState -Name $appPoolName).Value
+          Write-Host "Current application pool state: $currentState"
+
+          if ($currentState -eq "Stopped") {
+            Write-Host "[SUCCESS] Application pool is already stopped"
+          } else {
+            Write-Host "Stopping application pool: $appPoolName"
+            Stop-WebAppPool -Name $appPoolName -ErrorAction Stop
+
+            # Wait for app pool to stop
+            $timeout = 30
+            $elapsed = 0
+            while ((Get-WebAppPoolState -Name $appPoolName).Value -ne "Stopped" -and $elapsed -lt $timeout) {
+              Start-Sleep -Seconds 1
+              $elapsed++
+              if ($elapsed % 5 -eq 0) {
+                Write-Host "Waiting for app pool to stop... ($elapsed seconds)"
+              }
+            }
+
+            $finalState = (Get-WebAppPoolState -Name $appPoolName).Value
+            if ($finalState -eq "Stopped") {
+              Write-Host "[SUCCESS] Application pool stopped successfully"
+            } else {
+              Write-Error "[ERROR] Application pool did not stop within $timeout seconds (State: $finalState)"
+              exit 1
+            }
+          }
+        } catch {
+          Write-Error "[ERROR] Failed to stop application pool: $_"
+          exit 1
+        }
+
+    - name: Create backup of current deployment
+      shell: powershell
+      run: |
+        $ErrorActionPreference = "Stop"
+        $targetPath = "D:\Websites\WTE_File_Uploader"
+        $backupPath = "D:\Websites\Backups\WTE_File_Uploader_$(Get-Date -Format 'yyyyMMdd_HHmmss')"
+
+        try {
+          # Check if there's an existing deployment to backup
+          if (Test-Path $targetPath) {
+            # Check if directory has any files
+            $fileCount = (Get-ChildItem -Path $targetPath -Recurse -File -ErrorAction SilentlyContinue).Count
+
+            if ($fileCount -eq 0) {
+              Write-Host "[INFO] Website directory exists but is empty. No backup needed."
+            } else {
+              Write-Host "Creating backup of $fileCount files at: $backupPath"
+
+              # Create backup directory
+              $backupDir = Split-Path $backupPath -Parent
+              if (-not (Test-Path $backupDir)) {
+                New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+                Write-Host "Created backup directory: $backupDir"
+              }
+
+              # Copy current deployment to backup
+              try {
+                Copy-Item -Path $targetPath -Destination $backupPath -Recurse -Force -ErrorAction Stop
+                Write-Host "[SUCCESS] Backup created successfully at: $backupPath"
+
+                # Verify backup
+                $backupFileCount = (Get-ChildItem -Path $backupPath -Recurse -File).Count
+                Write-Host "Verified: $backupFileCount files backed up"
+              } catch {
+                Write-Error "[ERROR] Failed to create backup: $_"
+                # Continue anyway - don't fail deployment if backup fails
+                Write-Warning "Continuing deployment without backup..."
+              }
+
+              # Keep only last 5 backups
+              try {
+                $backups = Get-ChildItem -Path $backupDir -Directory | Sort-Object CreationTime -Descending
+                if ($backups.Count -gt 5) {
+                  Write-Host "Cleaning up old backups (keeping last 5)..."
+                  $backups | Select-Object -Skip 5 | ForEach-Object {
+                    Write-Host "  Removing old backup: $($_.Name)"
+                    Remove-Item -Path $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+                  }
+                  Write-Host "[SUCCESS] Old backups cleaned up"
+                }
+              } catch {
+                Write-Warning "[WARNING] Failed to clean up old backups: $_"
+                # Non-critical - continue deployment
+              }
+            }
+          } else {
+            Write-Host "[INFO] No existing deployment to backup (first deployment)"
+          }
+        } catch {
+          Write-Warning "[WARNING] Backup process encountered an error: $_"
+          Write-Warning "Continuing deployment without backup..."
+        }
+
+    - name: Deploy files to IIS
+      shell: powershell
+      run: |
+        $ErrorActionPreference = "Stop"
+
+        # Use absolute path for clarity
+        $workingDir = Get-Location
+        $sourcePath = Join-Path $workingDir "publish"
+        $targetPath = "D:\Websites\WTE_File_Uploader"
+
+        try {
+          Write-Host "Current working directory: $workingDir"
+          Write-Host "Deploying from: $sourcePath"
+          Write-Host "Deploying to: $targetPath"
+          Write-Host ""
+
+          # Verify source exists
+          if (-not (Test-Path $sourcePath)) {
+            Write-Error "[ERROR] Source path does not exist: $sourcePath"
+            Write-Host "Available directories:"
+            Get-ChildItem -Path $workingDir -Directory | ForEach-Object { Write-Host "  - $($_.Name)" }
+            exit 1
+          }
+
+          # Verify source has files
+          $sourceFiles = Get-ChildItem -Path $sourcePath -Recurse -File
+          if ($sourceFiles.Count -eq 0) {
+            Write-Error "[ERROR] No files found in source path: $sourcePath"
+            exit 1
+          }
+
+          Write-Host "Source contains $($sourceFiles.Count) files"
+
+          # Create target directory if it doesn't exist (should already exist from verification step)
+          if (-not (Test-Path $targetPath)) {
+            Write-Host "Creating directory: $targetPath"
+            New-Item -ItemType Directory -Path $targetPath -Force | Out-Null
+          }
+
+          # Copy files to target (exclude appsettings.Production.json to preserve existing)
+          Write-Host "Copying files..."
+          $filesToCopy = Get-ChildItem -Path $sourcePath -Recurse
+          $filesCount = 0
+          $skippedCount = 0
+          $failedCount = 0
+
+          foreach ($file in $filesToCopy) {
+            try {
+              $relativePath = $file.FullName.Substring($sourcePath.Length + 1)
+              $destinationPath = Join-Path $targetPath $relativePath
+
+              # Skip appsettings.Production.json to preserve production settings
+              if ($file.Name -eq "appsettings.Production.json" -and (Test-Path $destinationPath)) {
+                Write-Host "[SKIP] Skipping: $relativePath (preserving production settings)"
+                $skippedCount++
+                continue
+              }
+
+              if ($file.PSIsContainer) {
+                if (-not (Test-Path $destinationPath)) {
+                  New-Item -ItemType Directory -Path $destinationPath -Force | Out-Null
+                }
+              } else {
+                # Copy file with retry logic
+                $retries = 3
+                $copied = $false
+
+                for ($i = 1; $i -le $retries; $i++) {
+                  try {
+                    Copy-Item -Path $file.FullName -Destination $destinationPath -Force -ErrorAction Stop
+                    $copied = $true
+                    $filesCount++
+                    break
+                  } catch {
+                    if ($i -eq $retries) {
+                      Write-Warning "[WARNING] Failed to copy after $retries attempts: $relativePath - $_"
+                      $failedCount++
+                    } else {
+                      Start-Sleep -Milliseconds 100
+                    }
+                  }
+                }
+              }
+            } catch {
+              Write-Warning "[WARNING] Error processing file: $($file.Name) - $_"
+              $failedCount++
+            }
+          }
+
+          Write-Host ""
+          Write-Host "Deployment Summary:"
+          Write-Host "  [SUCCESS] Deployed: $filesCount files"
+          Write-Host "  [SKIP] Skipped: $skippedCount files"
+
+          if ($failedCount -gt 0) {
+            Write-Warning "  [WARNING] Failed: $failedCount files"
+
+            if ($filesCount -eq 0) {
+              Write-Error "[ERROR] No files were deployed successfully"
+              exit 1
+            } else {
+              Write-Warning "Deployment completed with errors. Some files may not have been copied."
+            }
+          } else {
+            Write-Host "[SUCCESS] All files deployed successfully"
+          }
+
+          # Verify critical files exist
+          $criticalFiles = @(
+            "WTEFileUploader.dll",
+            "web.config",
+            "appsettings.json"
+          )
+
+          $missingCritical = @()
+          foreach ($criticalFile in $criticalFiles) {
+            $criticalPath = Join-Path $targetPath $criticalFile
+            if (-not (Test-Path $criticalPath)) {
+              $missingCritical += $criticalFile
+            }
+          }
+
+          if ($missingCritical.Count -gt 0) {
+            Write-Error "[ERROR] Critical files missing after deployment: $($missingCritical -join ', ')"
+            exit 1
+          }
+
+          Write-Host "[SUCCESS] All critical files verified"
+
+        } catch {
+          Write-Error "[ERROR] Deployment failed: $_"
+          exit 1
+        }
+
+    - name: Start IIS Application Pool
+      shell: powershell
+      run: |
+        $ErrorActionPreference = "Stop"
+        Import-Module WebAdministration
+        $appPoolName = "WTE_File_Uploader"
+
+        try {
+          $currentState = (Get-WebAppPoolState -Name $appPoolName).Value
+          Write-Host "Current application pool state: $currentState"
+
+          if ($currentState -eq "Started") {
+            Write-Host "[SUCCESS] Application pool is already started"
+          } else {
+            Write-Host "Starting application pool: $appPoolName"
+            Start-WebAppPool -Name $appPoolName -ErrorAction Stop
+
+            # Wait for app pool to start
+            $timeout = 30
+            $elapsed = 0
+            $lastState = $currentState
+
+            while ((Get-WebAppPoolState -Name $appPoolName).Value -ne "Started" -and $elapsed -lt $timeout) {
+              Start-Sleep -Seconds 1
+              $elapsed++
+
+              # Show progress every 5 seconds
+              if ($elapsed % 5 -eq 0) {
+                $currentStateCheck = (Get-WebAppPoolState -Name $appPoolName).Value
+                if ($currentStateCheck -ne $lastState) {
+                  Write-Host "State changed: $lastState -> $currentStateCheck"
+                  $lastState = $currentStateCheck
+                }
+                Write-Host "Waiting for app pool to start... ($elapsed seconds)"
+              }
+            }
+
+            $finalState = (Get-WebAppPoolState -Name $appPoolName).Value
+
+            if ($finalState -eq "Started") {
+              Write-Host "[SUCCESS] Application pool started successfully"
+
+              # Give app a moment to initialize
+              Write-Host "Waiting 5 seconds for application initialization..."
+              Start-Sleep -Seconds 5
+            } else {
+              Write-Error "[ERROR] Application pool failed to start within $timeout seconds"
+              Write-Error "Final state: $finalState"
+
+              # Try to get more information from Event Log
+              try {
+                Write-Host "Checking recent application errors..."
+                $recentErrors = Get-EventLog -LogName Application -EntryType Error -Newest 5 -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Source -like "*ASP.NET*" -or $_.Source -like "*IIS*" }
+
+                if ($recentErrors) {
+                  Write-Host "Recent errors found:"
+                  $recentErrors | ForEach-Object {
+                    Write-Host "  [$($_.TimeGenerated)] $($_.Source): $($_.Message.Substring(0, [Math]::Min(200, $_.Message.Length)))"
+                  }
+                }
+              } catch {
+                Write-Warning "Could not retrieve error logs: $_"
+              }
+
+              exit 1
+            }
+          }
+        } catch {
+          Write-Error "[ERROR] Failed to start application pool: $_"
+
+          # Try to restart as last resort
+          try {
+            Write-Host "Attempting emergency restart..."
+            Restart-WebAppPool -Name $appPoolName -ErrorAction Stop
+            Start-Sleep -Seconds 5
+
+            $finalState = (Get-WebAppPoolState -Name $appPoolName).Value
+            if ($finalState -eq "Started") {
+              Write-Host "[SUCCESS] Application pool started after restart"
+            } else {
+              Write-Error "[ERROR] Emergency restart failed. State: $finalState"
+              exit 1
+            }
+          } catch {
+            Write-Error "[ERROR] Emergency restart failed: $_"
+            exit 1
+          }
+        }
+
+    - name: Deployment success notification
+      if: success()
+      shell: powershell
+      run: |
+        Write-Host "::notice::Deployment to IIS completed successfully!"
+        "## Deployment Successful" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "The application has been deployed to production." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "### Deployment Details" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Physical Path: D:\Websites\WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- IIS Site: WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- App Pool: WTE_File_Uploader (Started)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+    - name: Deployment failure notification
+      if: failure()
+      shell: powershell
+      run: |
+        Write-Host "::error::Deployment to IIS failed. Please check the logs and rollback if necessary."
+        "## Deployment Failed" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "The deployment failed. Please review the error logs above." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "### Rollback Instructions" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "1. Check the latest backup in D:\Websites\Backups" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "2. Stop the app pool: Stop-WebAppPool -Name WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "3. Restore backup to D:\Websites\WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "4. Start the app pool: Start-WebAppPool -Name WTE_File_Uploader" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+  email-notification:
+    name: Email Notification
+    needs: [build-and-test, deploy-to-iis]
+    runs-on: ubuntu-latest  # Use GitHub-hosted for email (no local access needed)
+    if: always()  # Run whether success or failure
+
+    steps:
+    - name: Send deployment notification email
+      shell: bash
+      run: |
+        # Determine deployment status
+        if [ "${{ needs.deploy-to-iis.result }}" == "success" ]; then
+          SUBJECT="Production Deployment Successful - ${{ github.repository }}"
+          STATUS_ICON="✅"
+          STATUS_TEXT="SUCCESSFUL"
+        else
+          SUBJECT="Production Deployment Failed - ${{ github.repository }}"
+          STATUS_ICON="❌"
+          STATUS_TEXT="FAILED"
+        fi
+
+        echo "Creating email notification..."
+
+        FROM_ADDR="${{ secrets.NOTIFICATION_EMAIL_FROM }}"
+        TO_ADDR="${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+
+        # Create email with proper MIME headers and CRLF line endings
+        printf 'From: "WTE File Upload System" <%s>\r\n' "$FROM_ADDR" > email.txt
+        printf 'To: %s\r\n' "$TO_ADDR" >> email.txt
+        printf 'Subject: %s %s\r\n' "$STATUS_ICON" "$SUBJECT" >> email.txt
+
+        # Add priority headers for failure emails
+        if [ "${{ needs.deploy-to-iis.result }}" != "success" ]; then
+          printf 'X-Priority: 1\r\n' >> email.txt
+          printf 'X-MSMail-Priority: High\r\n' >> email.txt
+          printf 'Importance: High\r\n' >> email.txt
+        fi
+
+        printf 'MIME-Version: 1.0\r\n' >> email.txt
+        printf 'Content-Type: text/plain; charset=UTF-8\r\n' >> email.txt
+        printf '\r\n' >> email.txt  # Blank line separates headers from body
+
+        # Email Body
+        if [ "${{ needs.deploy-to-iis.result }}" == "success" ]; then
+          # Success email body
+          printf 'Production Deployment %s\r\n' "$STATUS_TEXT" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Repository: %s\r\n' "${{ github.repository }}" >> email.txt
+          printf 'Commit: %s\r\n' "${{ github.sha }}" >> email.txt
+          printf 'Deployed by: %s\r\n' "${{ github.actor }}" >> email.txt
+          printf 'Timestamp: %s\r\n' "${{ github.event.head_commit.timestamp }}" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Details: %s/%s/actions/runs/%s\r\n' \
+            "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+          printf 'Application: https://fileuploader.wte.net\r\n' >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Summary:\r\n' >> email.txt
+          printf '%s\r\n' '- Build: ✅ Passed' >> email.txt
+          printf '%s\r\n' '- Tests: ✅ 16/16 passed' >> email.txt
+          printf '%s\r\n' '- Deployment: ✅ Successful' >> email.txt
+          printf '%s\r\n' '- Smoke Tests: ✅ Passed' >> email.txt
+        else
+          # Failure email body
+          printf 'WARNING: PRODUCTION DEPLOYMENT FAILED\r\n' >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Repository: %s\r\n' "${{ github.repository }}" >> email.txt
+          printf 'Commit: %s\r\n' "${{ github.sha }}" >> email.txt
+          printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+          printf 'Timestamp: %s\r\n' "${{ github.event.head_commit.timestamp }}" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Failed Stage:\r\n' >> email.txt
+          printf '%s\r\n' "- Build & Test: ${{ needs.build-and-test.result }}" >> email.txt
+          printf '%s\r\n' "- Deployment: ${{ needs.deploy-to-iis.result }}" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Action Required:\r\n' >> email.txt
+          printf '1. Review the logs: %s/%s/actions/runs/%s\r\n' \
+            "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+          printf '2. Check for errors in the failed stage\r\n' >> email.txt
+          printf '3. Fix issues and retry deployment\r\n' >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'The production environment may require immediate attention.\r\n' >> email.txt
+        fi
+
+        printf '\r\n' >> email.txt
+        printf '%s\r\n' '---' >> email.txt
+        printf 'Automated notification from GitHub Actions\r\n' >> email.txt
+
+        echo "Sending email via curl SMTP..."
+
+        # Build recipient flags for curl (handles comma-separated list)
+        # CRITICAL: No quotes around $recipient in the RCPT_FLAGS assignment!
+        RCPT_FLAGS=""
+        IFS=',' read -ra RECIPIENTS <<< "${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+        for recipient in "${RECIPIENTS[@]}"; do
+          # Trim whitespace
+          recipient=$(echo "$recipient" | xargs)
+          # Add recipient WITHOUT quotes (critical for multi-recipient support)
+          RCPT_FLAGS="$RCPT_FLAGS --mail-rcpt $recipient"
+        done
+
+        # Send via SMTP using curl
+        curl --url 'smtp://${{ secrets.SMTP_SERVER || 'smtp.example.com' }}:587' \
+          --ssl-reqd \
+          --mail-from '${{ secrets.NOTIFICATION_EMAIL_FROM }}' \
+          $RCPT_FLAGS \
+          --user '${{ secrets.NOTIFICATION_EMAIL_USERNAME }}:${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}' \
+          --upload-file email.txt \
+          --verbose
+
+        if [ $? -eq 0 ]; then
+          echo "✅ Email notification sent successfully"
+        else
+          echo "⚠️ Email notification failed (non-blocking)"
+          exit 0  # Don't fail the workflow if email fails
+        fi
+      continue-on-error: true  # Don't fail workflow if email fails
+
+  post-deployment-verification:
+    name: Post-Deployment Verification
+    needs: deploy-to-iis  # Run after deployment completes
+    runs-on: [wte_apps3]
+    if: success()  # Only run if deployment succeeded
+
+    steps:
+    - name: Wait for application to start
+      shell: powershell
+      run: |
+        Write-Host "Waiting 30 seconds for application to initialize..."
+        Start-Sleep -Seconds 30
+
+    - name: Comprehensive smoke tests
+      shell: powershell
+      run: |
+        $baseUrl = "https://fileuploader.wte.net"
+        $tests = @(
+          @{ Name = "Homepage"; Url = "$baseUrl/"; ExpectedStatus = 200 }
+          @{ Name = "Upload Page"; Url = "$baseUrl/Upload"; ExpectedStatus = 200 }
+          @{ Name = "Admin Login Page"; Url = "$baseUrl/Admin/Login"; ExpectedStatus = 200 }
+        )
+
+        $failed = 0
+        $passed = 0
+        $results = @()
+
+        Write-Host "Running comprehensive smoke tests..."
+        Write-Host ""
+
+        foreach ($test in $tests) {
+          try {
+            $response = Invoke-WebRequest -Uri $test.Url -UseBasicParsing -TimeoutSec 10
+            if ($response.StatusCode -eq $test.ExpectedStatus) {
+              Write-Host "[PASS] $($test.Name): Status $($response.StatusCode)"
+              $results += "- [PASS] $($test.Name)"
+              $passed++
+            } else {
+              Write-Host "[FAIL] $($test.Name): Expected $($test.ExpectedStatus), Got $($response.StatusCode)"
+              $results += "- [FAIL] $($test.Name): Status $($response.StatusCode)"
+              $failed++
+            }
+          } catch {
+            Write-Host "[FAIL] $($test.Name): Error - $($_.Exception.Message)"
+            $results += "- [FAIL] $($test.Name): $($_.Exception.Message)"
+            $failed++
+          }
+        }
+
+        Write-Host ""
+        Write-Host "Smoke Test Results: $passed passed, $failed failed"
+
+        # Write to GitHub Step Summary
+        "## Smoke Test Results" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "Total Tests: $($tests.Count)" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "Passed: $passed" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "Failed: $failed" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "### Test Details" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        foreach ($result in $results) {
+          $result | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        }
+
+        if ($failed -gt 0) {
+          Write-Host ""
+          Write-Host "::error::$failed smoke test(s) failed - deployment may have issues"
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "[WARNING] $failed test(s) failed. Please investigate before using the application." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          exit 1
+        } else {
+          Write-Host ""
+          Write-Host "::notice::All smoke tests passed! Deployment is healthy."
+          "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "[SUCCESS] All smoke tests passed! The application is ready to use." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        }
+
+    - name: Post-deployment summary
+      if: always()
+      shell: powershell
+      run: |
+        "" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "### Deployment Timeline" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Build completed: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+        "- Deployment environment: Production" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append

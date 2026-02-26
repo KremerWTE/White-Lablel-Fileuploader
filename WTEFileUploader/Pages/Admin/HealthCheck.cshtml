@@ -1,0 +1,234 @@
+@page
+@model WTEFileUploader.Pages.Admin.HealthCheckModel
+@{
+    ViewData["Title"] = "System Health Check";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @Branding.Value.PortalName</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <style>
+        .admin-nav {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(30, 30, 45, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+        }
+
+        .admin-nav a {
+            padding: 10px 20px;
+            text-decoration: none;
+            color: var(--text-primary);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .admin-nav a:hover {
+            background: rgba(74, 158, 255, 0.1);
+            border-color: var(--primary-blue);
+        }
+
+        .admin-nav a.active {
+            background: var(--primary-blue);
+            color: white;
+            box-shadow: 0 2px 10px var(--primary-blue-glow);
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            max-width: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <!-- Logo -->
+        <div class="logo-container">
+            <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo">
+        </div>
+
+        <!-- Admin Navigation -->
+        <nav class="admin-nav">
+            <a href="/Admin/Dashboard">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+            <a href="/Admin/HealthCheck" class="active">
+                <i class="bi bi-heart-pulse"></i> Health Check
+            </a>
+            <a href="/Admin/Logs">
+                <i class="bi bi-file-text"></i> Logs
+            </a>
+            <a href="/Admin/Domains">
+                <i class="bi bi-building"></i> Domains
+            </a>
+        </nav>
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="mb-0">
+                            <i class="bi bi-heart-pulse"></i> System Health Check
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        @if (!Model.HasRunCheck)
+                        {
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i> Click the button below to run a health check on all system components.
+                            </div>
+
+                            <form method="post">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-play-circle"></i> Run Health Check
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="mb-4">
+                                <h5>Health Check Results</h5>
+                                <p class="text-muted">Checked at: @Model.CheckTime?.ToString("yyyy-MM-dd HH:mm:ss")</p>
+                            </div>
+
+                            <!-- Overall Status -->
+                            <div class="alert @(Model.OverallHealthy ? "alert-success" : "alert-danger") mb-4">
+                                <h5>
+                                    @if (Model.OverallHealthy)
+                                    {
+                                        <i class="bi bi-check-circle-fill"></i> <text>All Systems Operational</text>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-exclamation-triangle-fill"></i> <text>Some Systems Have Issues</text>
+                                    }
+                                </h5>
+                            </div>
+
+                            <!-- Database Check -->
+                            <div class="card mb-3">
+                                <div class="card-header @(Model.DatabaseHealthy ? "bg-success" : "bg-danger") text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-database"></i> Database Connection
+                                        @if (Model.DatabaseHealthy)
+                                        {
+                                            <span class="badge bg-light text-success float-end">Healthy</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-danger float-end">Unhealthy</span>
+                                        }
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-0">@Model.DatabaseMessage</p>
+                                    @if (!string.IsNullOrEmpty(Model.DatabaseDetails))
+                                    {
+                                        <small class="text-muted">@Model.DatabaseDetails</small>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- S3 Check -->
+                            <div class="card mb-3">
+                                <div class="card-header @(Model.S3Healthy ? "bg-success" : "bg-danger") text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-cloud"></i> AWS S3 Storage
+                                        @if (Model.S3Healthy)
+                                        {
+                                            <span class="badge bg-light text-success float-end">Healthy</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-danger float-end">Unhealthy</span>
+                                        }
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-2"><strong>@Model.S3Message</strong></p>
+                                    @if (Model.S3Checks.Any())
+                                    {
+                                        <ul class="list-unstyled mb-0">
+                                            @foreach (var check in Model.S3Checks)
+                                            {
+                                                <li class="mb-2">
+                                                    @if (check.Passed)
+                                                    {
+                                                        <i class="bi bi-check-circle-fill text-success"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-x-circle-fill text-danger"></i>
+                                                    }
+                                                    <strong>@check.Name</strong>
+                                                    @if (!string.IsNullOrEmpty(check.Details))
+                                                    {
+                                                        <br />
+                                                        <small class="text-muted ms-4">@check.Details</small>
+                                                    }
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
+                                    else if (!string.IsNullOrEmpty(Model.S3Details))
+                                    {
+                                        <small class="text-muted">@Model.S3Details</small>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- SMTP Check -->
+                            <div class="card mb-3">
+                                <div class="card-header @(Model.SmtpHealthy ? "bg-success" : "bg-danger") text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-envelope"></i> SMTP Configuration
+                                        @if (Model.SmtpHealthy)
+                                        {
+                                            <span class="badge bg-light text-success float-end">Healthy</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-danger float-end">Unhealthy</span>
+                                        }
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-0">@Model.SmtpMessage</p>
+                                    @if (!string.IsNullOrEmpty(Model.SmtpDetails))
+                                    {
+                                        <small class="text-muted">@Model.SmtpDetails</small>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="mt-4">
+                                <form method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-arrow-clockwise"></i> Run Again
+                                    </button>
+                                </form>
+                                <a href="/Admin/Dashboard" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

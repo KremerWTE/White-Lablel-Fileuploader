@@ -1,0 +1,32 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="container">
+    <div class="logo-container">
+        <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo">
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <h1 style="color: var(--error-red); margin-bottom: 20px;">Oops! Something went wrong</h1>
+        <p>We're sorry, but something unexpected happened. Please try again.</p>
+
+        @if (Model.ShowRequestId)
+        {
+            <p style="font-size: 14px; color: var(--text-secondary); margin-top: 20px;">
+                Error ID: @Model.RequestId
+            </p>
+        }
+
+        <div style="margin-top: 30px;">
+            <a href="/" class="btn btn-primary">Return Home</a>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>If this problem persists, please contact @Branding.Value.SupportEmail</p>
+        <p>&copy; @DateTime.Now.Year @Branding.Value.CompanyName. All rights reserved.</p>
+    </div>
+</div>

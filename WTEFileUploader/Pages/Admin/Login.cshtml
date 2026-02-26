@@ -1,0 +1,93 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Admin Login - " + Branding.Value.CompanyName;
+}
+
+<div class="container">
+    <div class="logo-container">
+        <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo">
+    </div>
+
+    <div class="card">
+        <h1>Admin Portal Login</h1>
+
+        @if (!Model.OTPSent)
+        {
+            <p>Enter your admin email address to receive a one-time login code.</p>
+
+            <form method="post" asp-page-handler="SendOTP">
+                <div class="form-group">
+                    <label for="Email">Email Address</label>
+                    <input type="email" id="Email" name="Email" asp-for="Email" placeholder="@Branding.Value.AdminEmailPlaceholder" required>
+                    <span asp-validation-for="Email" class="error-message"></span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="error-message" style="margin-bottom: 20px;">@Model.ErrorMessage</div>
+                }
+
+                <button type="submit" class="btn btn-primary">Send Login Code</button>
+            </form>
+        }
+        else
+        {
+            <p>A login code has been sent to <strong>@Model.Email</strong></p>
+            <p style="font-size: 14px; color: var(--text-secondary);">The code will expire in 15 minutes.</p>
+
+            <form method="post" asp-page-handler="VerifyOTP">
+                <input type="hidden" asp-for="Email" />
+
+                <div class="form-group">
+                    <label for="OTPCode">Enter Login Code</label>
+                    <input type="text" id="OTPCode" name="OTPCode" asp-for="OTPCode"
+                           placeholder="XXXX-XXXX-XXXX"
+                           maxlength="14"
+                           style="font-size: 20px; letter-spacing: 2px; text-align: center;"
+                           required>
+                    <span asp-validation-for="OTPCode" class="error-message"></span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="error-message" style="margin-bottom: 20px;">@Model.ErrorMessage</div>
+                }
+
+                <button type="submit" class="btn btn-primary">Verify Code</button>
+            </form>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="/Admin/Login" style="color: var(--primary-blue); text-decoration: none;">Request a new code</a>
+            </div>
+        }
+    </div>
+
+    <div class="footer">
+        <div class="copyright">© @DateTime.Now.Year @Branding.Value.CompanyName. All rights reserved.</div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Auto-format OTP input
+        const otpInput = document.getElementById('OTPCode');
+        if (otpInput) {
+            otpInput.addEventListener('input', function(e) {
+                let value = e.target.value.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+                if (value.length > 12) value = value.substring(0, 12);
+
+                // Format as XXXX-XXXX-XXXX
+                if (value.length > 8) {
+                    e.target.value = value.substring(0, 4) + '-' + value.substring(4, 8) + '-' + value.substring(8);
+                } else if (value.length > 4) {
+                    e.target.value = value.substring(0, 4) + '-' + value.substring(4);
+                } else {
+                    e.target.value = value;
+                }
+            });
+        }
+    </script>
+}

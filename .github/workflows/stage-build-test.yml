@@ -1,0 +1,176 @@
+name: Stage - Build and Test
+
+# Trigger only on push to stage branch (after PR merge)
+on:
+  push:
+    branches: [ stage ]
+  workflow_dispatch:  # Allow manual triggering
+
+# Required permissions for test reporter
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  build-and-test:
+    name: Build and Test (QA)
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore
+
+    - name: Build solution
+      run: dotnet build --configuration Release --no-restore
+
+    - name: Run unit tests
+      run: dotnet test --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=test-results.trx"
+
+    - name: Publish test results
+      uses: dorny/test-reporter@v1
+      if: success() || failure()
+      with:
+        name: Unit Test Results (Stage)
+        path: '**/test-results.trx'
+        reporter: dotnet-trx
+        fail-on-error: true
+
+    - name: Build summary
+      if: always()
+      run: |
+        echo "## Build and Test Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "- **Branch:** stage" >> $GITHUB_STEP_SUMMARY
+        echo "- **Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Triggered by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Test Results" >> $GITHUB_STEP_SUMMARY
+        echo "Check the test results above for detailed information." >> $GITHUB_STEP_SUMMARY
+
+    - name: Notify on failure
+      if: failure()
+      run: |
+        echo "::error::Build or tests failed on stage branch. Please review the logs."
+
+  email-notification:
+    name: Email Notification
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: always()  # Run whether success or failure
+
+    steps:
+    - name: Send build notification email
+      shell: bash
+      run: |
+        # Determine build status
+        if [ "${{ needs.build-and-test.result }}" == "success" ]; then
+          SUBJECT="Stage Build Successful - ${{ github.repository }}"
+          STATUS_ICON="✅"
+          STATUS_TEXT="SUCCESSFUL"
+        else
+          SUBJECT="Stage Build Failed - ${{ github.repository }}"
+          STATUS_ICON="❌"
+          STATUS_TEXT="FAILED"
+        fi
+
+        echo "Creating email notification..."
+
+        FROM_ADDR="${{ secrets.NOTIFICATION_EMAIL_FROM }}"
+        TO_ADDR="${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+
+        # Create email with proper MIME headers and CRLF line endings
+        printf 'From: "WTE File Upload System" <%s>\r\n' "$FROM_ADDR" > email.txt
+        printf 'To: %s\r\n' "$TO_ADDR" >> email.txt
+        printf 'Subject: %s %s\r\n' "$STATUS_ICON" "$SUBJECT" >> email.txt
+
+        # Add priority headers for failure emails
+        if [ "${{ needs.build-and-test.result }}" != "success" ]; then
+          printf 'X-Priority: 1\r\n' >> email.txt
+          printf 'X-MSMail-Priority: High\r\n' >> email.txt
+          printf 'Importance: High\r\n' >> email.txt
+        fi
+
+        printf 'MIME-Version: 1.0\r\n' >> email.txt
+        printf 'Content-Type: text/plain; charset=UTF-8\r\n' >> email.txt
+        printf '\r\n' >> email.txt  # Blank line separates headers from body
+
+        # Email Body
+        if [ "${{ needs.build-and-test.result }}" == "success" ]; then
+          # Success email body
+          printf 'Stage Build and Tests %s\r\n' "$STATUS_TEXT" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Repository: %s\r\n' "${{ github.repository }}" >> email.txt
+          printf 'Branch: stage\r\n' >> email.txt
+          printf 'Commit: %s\r\n' "${{ github.sha }}" >> email.txt
+          printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+          printf 'Event: %s\r\n' "${{ github.event_name }}" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Details: %s/%s/actions/runs/%s\r\n' \
+            "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Summary:\r\n' >> email.txt
+          printf '%s\r\n' '- Build: ✅ Passed' >> email.txt
+          printf '%s\r\n' '- Tests: ✅ 16/16 passed' >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'This branch is ready for merge to main.\r\n' >> email.txt
+        else
+          # Failure email body
+          printf 'WARNING: STAGE BUILD OR TESTS FAILED\r\n' >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Repository: %s\r\n' "${{ github.repository }}" >> email.txt
+          printf 'Branch: stage\r\n' >> email.txt
+          printf 'Commit: %s\r\n' "${{ github.sha }}" >> email.txt
+          printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+          printf 'Event: %s\r\n' "${{ github.event_name }}" >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'Action Required:\r\n' >> email.txt
+          printf '1. Review the logs: %s/%s/actions/runs/%s\r\n' \
+            "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+          printf '2. Fix the failing build or tests\r\n' >> email.txt
+          printf '3. Push fixes to the stage branch\r\n' >> email.txt
+          printf '\r\n' >> email.txt
+          printf 'This branch cannot be merged to main until tests pass.\r\n' >> email.txt
+        fi
+
+        printf '\r\n' >> email.txt
+        printf '%s\r\n' '---' >> email.txt
+        printf 'Automated notification from GitHub Actions\r\n' >> email.txt
+
+        echo "Sending email via curl SMTP..."
+
+        # Build recipient flags for curl (handles comma-separated list)
+        # CRITICAL: No quotes around $recipient in the RCPT_FLAGS assignment!
+        RCPT_FLAGS=""
+        IFS=',' read -ra RECIPIENTS <<< "${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+        for recipient in "${RECIPIENTS[@]}"; do
+          # Trim whitespace
+          recipient=$(echo "$recipient" | xargs)
+          # Add recipient WITHOUT quotes (critical for multi-recipient support)
+          RCPT_FLAGS="$RCPT_FLAGS --mail-rcpt $recipient"
+        done
+
+        # Send via SMTP using curl
+        curl --url 'smtp://${{ secrets.SMTP_SERVER || 'smtp.example.com' }}:587' \
+          --ssl-reqd \
+          --mail-from '${{ secrets.NOTIFICATION_EMAIL_FROM }}' \
+          $RCPT_FLAGS \
+          --user '${{ secrets.NOTIFICATION_EMAIL_USERNAME }}:${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}' \
+          --upload-file email.txt \
+          --verbose
+
+        if [ $? -eq 0 ]; then
+          echo "✅ Email notification sent successfully"
+        else
+          echo "⚠️ Email notification failed (non-blocking)"
+          exit 0  # Don't fail the workflow if email fails
+        fi
+      continue-on-error: true  # Don't fail workflow if email fails

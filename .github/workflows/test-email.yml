@@ -1,0 +1,383 @@
+name: Test Email Notifications
+
+# Manual trigger only - for testing email configuration
+# All tests run automatically when triggered
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-curl-smtp-secrets:
+    name: Test curl SMTP with secrets (both emails)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Send success test email via curl SMTP
+      continue-on-error: true
+      shell: bash
+      run: |
+        echo "Creating success email notification..."
+
+        FROM_ADDR="${{ secrets.NOTIFICATION_EMAIL_FROM }}"
+        TO_ADDR="${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+
+        # Create email with proper MIME headers and CRLF line endings
+        printf 'From: "WTE File Upload Test" <%s>\r\n' "$FROM_ADDR" > email.txt
+        printf 'To: %s\r\n' "$TO_ADDR" >> email.txt
+        printf 'Subject: ✅ Test Email - Success Notification (secrets)\r\n' >> email.txt
+        printf 'MIME-Version: 1.0\r\n' >> email.txt
+        printf 'Content-Type: text/plain; charset=UTF-8\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+
+        # Email body
+        printf 'This is a TEST email to verify email notification configuration.\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Test Type: Success Email (using NOTIFICATION_EMAIL_RECIPIENTS secret)\r\n' >> email.txt
+        printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+        printf 'Timestamp: %s\r\n' "${{ github.event.repository.updated_at }}" >> email.txt
+        printf 'Workflow Run: %s/%s/actions/runs/%s\r\n' "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Configuration Test Results:\r\n' >> email.txt
+        printf '%s\r\n' '- SMTP Connection: ✅ Working' >> email.txt
+        printf '%s\r\n' '- Authentication: ✅ Successful' >> email.txt
+        printf '%s\r\n' "- Sender Address: $FROM_ADDR" >> email.txt
+        printf '%s\r\n' "- Recipient(s): $TO_ADDR" >> email.txt
+        printf '%s\r\n' '- Method: curl SMTP (RFC 5321 compliant)' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'If you received this email, your email notification system is properly configured!\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf '%s\r\n' '---' >> email.txt
+        printf 'Automated test email from GitHub Actions\r\n' >> email.txt
+
+        echo "Sending email via curl SMTP..."
+
+        # Build recipient flags for curl (handles comma-separated list)
+        RCPT_FLAGS=""
+        IFS=',' read -ra RECIPIENTS <<< "${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+        for recipient in "${RECIPIENTS[@]}"; do
+          # Trim whitespace
+          recipient=$(echo "$recipient" | xargs)
+          RCPT_FLAGS="$RCPT_FLAGS --mail-rcpt $recipient"
+        done
+
+        # Send via SMTP using curl
+        curl --url 'smtp://${{ secrets.SMTP_SERVER || 'smtp.example.com' }}:${{ secrets.SMTP_PORT || '587' }}' \
+          --ssl-reqd \
+          --mail-from '${{ secrets.NOTIFICATION_EMAIL_FROM }}' \
+          $RCPT_FLAGS \
+          --user '${{ secrets.NOTIFICATION_EMAIL_USERNAME }}:${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}' \
+          --upload-file email.txt \
+          --verbose
+
+        if [ $? -eq 0 ]; then
+          echo ""
+          echo "========================================"
+          echo "✅ Success email sent successfully"
+          echo "========================================"
+        else
+          echo ""
+          echo "========================================"
+          echo "❌ Success email failed to send"
+          echo "========================================"
+          exit 1
+        fi
+
+    - name: Send failure test email via curl SMTP
+      continue-on-error: true
+      shell: bash
+      run: |
+        echo "Creating failure email notification..."
+
+        FROM_ADDR="${{ secrets.NOTIFICATION_EMAIL_FROM }}"
+        TO_ADDR="${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+
+        # Create email with proper MIME headers and CRLF line endings (with priority headers)
+        printf 'From: "WTE File Upload Test" <%s>\r\n' "$FROM_ADDR" > email.txt
+        printf 'To: %s\r\n' "$TO_ADDR" >> email.txt
+        printf 'Subject: ❌ Test Email - Failure Notification (secrets)\r\n' >> email.txt
+        printf 'X-Priority: 1\r\n' >> email.txt
+        printf 'X-MSMail-Priority: High\r\n' >> email.txt
+        printf 'Importance: High\r\n' >> email.txt
+        printf 'MIME-Version: 1.0\r\n' >> email.txt
+        printf 'Content-Type: text/plain; charset=UTF-8\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+
+        # Email body
+        printf 'This is a TEST email to verify failure notification configuration.\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Test Type: Failure Email (using NOTIFICATION_EMAIL_RECIPIENTS secret)\r\n' >> email.txt
+        printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+        printf 'Timestamp: %s\r\n' "${{ github.event.repository.updated_at }}" >> email.txt
+        printf 'Workflow Run: %s/%s/actions/runs/%s\r\n' "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Configuration Test Results:\r\n' >> email.txt
+        printf '%s\r\n' '- SMTP Connection: ✅ Working' >> email.txt
+        printf '%s\r\n' '- Authentication: ✅ Successful' >> email.txt
+        printf '%s\r\n' "- Sender Address: $FROM_ADDR" >> email.txt
+        printf '%s\r\n' "- Recipient(s): $TO_ADDR" >> email.txt
+        printf '%s\r\n' '- High Priority: ✅ Enabled' >> email.txt
+        printf '%s\r\n' '- Method: curl SMTP (RFC 5321 compliant)' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'If you received this email with HIGH PRIORITY marking, your failure notifications are properly configured!\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf '%s\r\n' '---' >> email.txt
+        printf 'Automated test email from GitHub Actions\r\n' >> email.txt
+
+        echo "Sending email via curl SMTP..."
+
+        # Build recipient flags for curl (handles comma-separated list)
+        RCPT_FLAGS=""
+        IFS=',' read -ra RECIPIENTS <<< "${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}"
+        for recipient in "${RECIPIENTS[@]}"; do
+          # Trim whitespace
+          recipient=$(echo "$recipient" | xargs)
+          RCPT_FLAGS="$RCPT_FLAGS --mail-rcpt $recipient"
+        done
+
+        # Send via SMTP using curl
+        curl --url 'smtp://${{ secrets.SMTP_SERVER || 'smtp.example.com' }}:${{ secrets.SMTP_PORT || '587' }}' \
+          --ssl-reqd \
+          --mail-from '${{ secrets.NOTIFICATION_EMAIL_FROM }}' \
+          $RCPT_FLAGS \
+          --user '${{ secrets.NOTIFICATION_EMAIL_USERNAME }}:${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}' \
+          --upload-file email.txt \
+          --verbose
+
+        if [ $? -eq 0 ]; then
+          echo ""
+          echo "========================================"
+          echo "✅ Failure email sent successfully"
+          echo "========================================"
+        else
+          echo ""
+          echo "========================================"
+          echo "❌ Failure email failed to send"
+          echo "========================================"
+          exit 1
+        fi
+
+  test-github-action:
+    name: Test GitHub Action email sender (legacy)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Send email via GitHub Action (dawidd6/action-send-mail@v3)
+      continue-on-error: true
+      uses: dawidd6/action-send-mail@v3
+      with:
+        server_address: ${{ secrets.SMTP_SERVER || 'smtp.example.com' }}
+        server_port: ${{ secrets.SMTP_PORT || '587' }}
+        username: ${{ secrets.NOTIFICATION_EMAIL_USERNAME }}
+        password: ${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}
+        subject: "🎬 Test Email - GitHub Action (dawidd6/action-send-mail@v3)"
+        to: ${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}
+        from: ${{ secrets.NOTIFICATION_EMAIL_USERNAME }}
+        envelope_from: ${{ secrets.NOTIFICATION_EMAIL_FROM }}
+        body: |
+          This is a test email using GitHub Action: dawidd6/action-send-mail@v3
+
+          Test Type: GitHub Action Email Sender (Legacy - For Comparison)
+          Triggered by: ${{ github.actor }}
+          Workflow Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Configuration:
+          - Action: dawidd6/action-send-mail@v3
+          - SMTP Server: SocketLabs
+          - From Address: ${{ secrets.NOTIFICATION_EMAIL_USERNAME }} (SocketLabs server ID)
+          - Envelope From: ${{ secrets.NOTIFICATION_EMAIL_FROM }}
+          - To Address(es): ${{ secrets.NOTIFICATION_EMAIL_RECIPIENTS }}
+
+          GitHub Action Benefits:
+          - Simple configuration
+          - Works with multiple recipients
+          - Supports HTML emails
+          - Attachments support
+          - Built-in error handling
+
+          Note: This is kept for comparison purposes. Production workflows now use curl SMTP for better control and RFC 5321 compliance.
+
+          ---
+          Automated test email from GitHub Actions
+
+  test-curl-single-recipient:
+    name: Test curl SMTP - Single Recipient (hardcoded)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Send email to single recipient
+      continue-on-error: true
+      shell: bash
+      run: |
+        echo "Creating email for single recipient..."
+
+        FROM_ADDR="${{ secrets.NOTIFICATION_EMAIL_FROM }}"
+        TO_ADDR="pateep@wte.net"
+
+        # Create email with proper MIME headers and CRLF line endings
+        printf 'From: "WTE File Upload Test" <%s>\r\n' "$FROM_ADDR" > email.txt
+        printf 'To: %s\r\n' "$TO_ADDR" >> email.txt
+        printf 'Subject: 📮 Test Email - Single Recipient (hardcoded)\r\n' >> email.txt
+        printf 'MIME-Version: 1.0\r\n' >> email.txt
+        printf 'Content-Type: text/plain; charset=UTF-8\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+
+        # Email body
+        printf 'This is a TEST email to verify single recipient email delivery.\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Test Type: Single Recipient Email\r\n' >> email.txt
+        printf 'Hardcoded Recipient: pateep@wte.net\r\n' >> email.txt
+        printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+        printf 'Workflow Run: %s/%s/actions/runs/%s\r\n' "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Configuration:\r\n' >> email.txt
+        printf '%s\r\n' '- Method: curl SMTP' >> email.txt
+        printf '%s\r\n' "- From: $FROM_ADDR" >> email.txt
+        printf '%s\r\n' "- To: $TO_ADDR (single recipient)" >> email.txt
+        printf '%s\r\n' '- Recipients: 1 (hardcoded)' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'This test verifies that single recipient emails work correctly.\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf '%s\r\n' '---' >> email.txt
+        printf 'Automated test email from GitHub Actions\r\n' >> email.txt
+
+        echo "Sending email to single recipient: $TO_ADDR"
+
+        # Send via SMTP using curl (single recipient)
+        curl --url 'smtp://${{ secrets.SMTP_SERVER || 'smtp.example.com' }}:${{ secrets.SMTP_PORT || '587' }}' \
+          --ssl-reqd \
+          --mail-from "$FROM_ADDR" \
+          --mail-rcpt "$TO_ADDR" \
+          --user '${{ secrets.NOTIFICATION_EMAIL_USERNAME }}:${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}' \
+          --upload-file email.txt \
+          --verbose
+
+        if [ $? -eq 0 ]; then
+          echo ""
+          echo "========================================"
+          echo "✅ Single recipient email sent successfully"
+          echo "========================================"
+        else
+          echo ""
+          echo "========================================"
+          echo "❌ Single recipient email failed"
+          echo "========================================"
+          exit 1
+        fi
+
+  test-curl-multiple-recipients:
+    name: Test curl SMTP - Multiple Recipients (hardcoded)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Send email to multiple recipients
+      continue-on-error: true
+      shell: bash
+      run: |
+        echo "Creating email for multiple recipients..."
+
+        FROM_ADDR="${{ secrets.NOTIFICATION_EMAIL_FROM }}"
+        TO_ADDR="pateep@wte.net,patkit75@yahoo.com"
+
+        # Create email with proper MIME headers and CRLF line endings
+        printf 'From: "WTE File Upload Test" <%s>\r\n' "$FROM_ADDR" > email.txt
+        printf 'To: %s\r\n' "$TO_ADDR" >> email.txt
+        printf 'Subject: 📮📮 Test Email - Multiple Recipients (hardcoded)\r\n' >> email.txt
+        printf 'MIME-Version: 1.0\r\n' >> email.txt
+        printf 'Content-Type: text/plain; charset=UTF-8\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+
+        # Email body
+        printf 'This is a TEST email to verify multiple recipient email delivery.\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Test Type: Multiple Recipients Email\r\n' >> email.txt
+        printf 'Hardcoded Recipients: pateep@wte.net, patkit75@yahoo.com\r\n' >> email.txt
+        printf 'Triggered by: %s\r\n' "${{ github.actor }}" >> email.txt
+        printf 'Workflow Run: %s/%s/actions/runs/%s\r\n' "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Configuration:\r\n' >> email.txt
+        printf '%s\r\n' '- Method: curl SMTP with multiple --mail-rcpt flags' >> email.txt
+        printf '%s\r\n' "- From: $FROM_ADDR" >> email.txt
+        printf '%s\r\n' "- To: $TO_ADDR" >> email.txt
+        printf '%s\r\n' '- Recipients: 2 (hardcoded)' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'Technical Details:\r\n' >> email.txt
+        printf '%s\r\n' '- Comma-separated list split into separate --mail-rcpt flags' >> email.txt
+        printf '%s\r\n' '- Each recipient gets individual SMTP RCPT TO command' >> email.txt
+        printf '%s\r\n' '- Properly handles whitespace trimming' >> email.txt
+        printf '\r\n' >> email.txt
+        printf 'This test verifies that multiple recipient emails work correctly\r\n' >> email.txt
+        printf 'with the fix for curl --mail-rcpt parameter handling.\r\n' >> email.txt
+        printf '\r\n' >> email.txt
+        printf '%s\r\n' '---' >> email.txt
+        printf 'Automated test email from GitHub Actions\r\n' >> email.txt
+
+        echo "Sending email to multiple recipients: $TO_ADDR"
+
+        # Build recipient flags for curl (handles comma-separated list)
+        RCPT_FLAGS=""
+        IFS=',' read -ra RECIPIENTS <<< "$TO_ADDR"
+        for recipient in "${RECIPIENTS[@]}"; do
+          # Trim whitespace
+          recipient=$(echo "$recipient" | xargs)
+          echo "  Adding recipient: $recipient"
+          RCPT_FLAGS="$RCPT_FLAGS --mail-rcpt $recipient"
+        done
+
+        echo "Recipient flags: $RCPT_FLAGS"
+
+        # Send via SMTP using curl (multiple recipients)
+        curl --url 'smtp://${{ secrets.SMTP_SERVER || 'smtp.example.com' }}:${{ secrets.SMTP_PORT || '587' }}' \
+          --ssl-reqd \
+          --mail-from "$FROM_ADDR" \
+          $RCPT_FLAGS \
+          --user '${{ secrets.NOTIFICATION_EMAIL_USERNAME }}:${{ secrets.NOTIFICATION_EMAIL_PASSWORD }}' \
+          --upload-file email.txt \
+          --verbose
+
+        if [ $? -eq 0 ]; then
+          echo ""
+          echo "========================================"
+          echo "✅ Multiple recipients email sent successfully"
+          echo "========================================"
+        else
+          echo ""
+          echo "========================================"
+          echo "❌ Multiple recipients email failed"
+          echo "========================================"
+          exit 1
+        fi
+
+  summary:
+    name: Test Summary
+    needs: [test-curl-smtp-secrets, test-github-action, test-curl-single-recipient, test-curl-multiple-recipients]
+    runs-on: ubuntu-latest
+    if: always()
+
+    steps:
+    - name: Display comprehensive test summary
+      run: |
+        echo "========================================"
+        echo "📧 Email Notification Test Summary"
+        echo "========================================"
+        echo ""
+        echo "Test Results:"
+        echo "  1. curl SMTP with secrets (both): ${{ needs.test-curl-smtp-secrets.result }}"
+        echo "  2. GitHub Action sender (legacy): ${{ needs.test-github-action.result }}"
+        echo "  3. Single recipient (hardcoded): ${{ needs.test-curl-single-recipient.result }}"
+        echo "  4. Multiple recipients (hardcoded): ${{ needs.test-curl-multiple-recipients.result }}"
+        echo ""
+        echo "Next Steps:"
+        echo "1. Check email inboxes:"
+        echo "   - pateep@wte.net (should receive 5 emails)"
+        echo "   - patkit75@yahoo.com (should receive 1 email)"
+        echo "   - Other NOTIFICATION_EMAIL_RECIPIENTS addresses (3 emails)"
+        echo ""
+        echo "2. Verify email contents and formatting"
+        echo "3. Check spam/junk folders if not received"
+        echo "4. Review workflow logs for SMTP transaction details"
+        echo ""
+        echo "========================================"
+        echo "All tests completed!"
+        echo "========================================"

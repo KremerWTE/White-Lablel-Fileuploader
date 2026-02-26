@@ -1,0 +1,72 @@
+@page
+@model UploadModel
+@{
+    ViewData["Title"] = "Upload File - " + Branding.Value.CompanyName;
+}
+
+<div class="container">
+    <div class="logo-container">
+        <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo">
+    </div>
+
+    <div class="card">
+        <div style="margin-bottom: 20px; text-align: center;">
+            <span id="maskedEmail">@Model.MaskedEmail</span>
+            <span id="fullEmail" style="display: none;">@Model.UserEmail</span>
+            <button type="button" id="emailToggle" style="background: none; border: none; cursor: pointer; font-size: 18px; margin-left: 10px;">👁️</button>
+        </div>
+
+        <h1>Upload Your File</h1>
+        <p>Drag and drop your file below, or click to browse. Maximum file size: 5GB.</p>
+        <p style="font-size: 14px; color: var(--text-secondary);">Allowed file types: @string.Join(", ", Model.AllowedExtensions)</p>
+
+        <form id="uploadForm" data-max-file-size="@Model.MaxFileSizeBytes" data-allowed-extensions="@string.Join(",", Model.AllowedExtensions)">
+            <div class="file-drop-zone" id="dropZone">
+                <input type="file" id="fileInput" accept="@string.Join(",", Model.AllowedExtensions)">
+                <p style="font-size: 18px; margin-bottom: 10px;">📁 Drop file here or click to browse</p>
+                <p style="font-size: 14px; color: var(--text-secondary);">Supports files up to 5GB</p>
+            </div>
+
+            <div id="fileInfo" style="display: none; margin-top: 20px; padding: 15px; background-color: var(--bg-dark); border-radius: 4px;">
+                <p><strong>Selected file:</strong> <span id="fileName"></span></p>
+                <p><strong>Size:</strong> <span id="fileSize"></span></p>
+            </div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label for="notes">Notes about the file (optional)</label>
+                <textarea id="notes" name="notes" rows="4" placeholder="Add any context or notes about this file..." maxlength="2000"></textarea>
+            </div>
+
+            <div id="errorMessage" class="error-message" style="display: none; margin-bottom: 20px;"></div>
+
+            <div id="progressContainer" class="progress-container">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <div id="progressText" class="progress-text">Uploading...</div>
+            </div>
+
+            <button type="submit" id="uploadButton" class="btn btn-primary" style="margin-top: 20px;">Upload File</button>
+        </form>
+    </div>
+
+    <div class="footer">
+        <div class="copyright">© @DateTime.Now.Year @Branding.Value.CompanyName. All rights reserved.</div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div id="successModal" class="modal">
+    <div class="modal-content">
+        <h2 style="color: var(--success-green); margin-bottom: 20px;">✓ Upload Successful</h2>
+        <p>Thank you! Your file has been securely received.</p>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-top: 10px;">
+            You will receive a confirmation email shortly.
+        </p>
+        <button onclick="closeSuccessModal()" class="btn btn-primary modal-close">Upload Another File</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/upload.js"></script>
+}
