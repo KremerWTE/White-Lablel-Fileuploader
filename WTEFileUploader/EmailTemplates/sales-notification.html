@@ -1,64 +1,88 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #1a1a1a; color: #f0f0f0; padding: 20px; margin: 0; }
-        .container { max-width: 700px; margin: 0 auto; background-color: #2d2d2d; padding: 30px; border-radius: 8px; }
-        .logo { text-align: center; margin-bottom: 30px; }
-        .logo img { max-width: 200px; }
-        h1 { color: #f0f0f0; font-size: 24px; margin-bottom: 20px; }
-        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #4a4a4a; }
-        th { background-color: #1a1a1a; font-weight: bold; }
-        .notes { background-color: #1a1a1a; padding: 15px; border-radius: 4px; margin: 20px 0; }
-        .footer { text-align: center; margin-top: 30px; font-size: 14px; color: #888; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New File Upload</title>
+<style>
+  body { margin: 0; padding: 0; background-color: #f4f6f8; font-family: Arial, Helvetica, sans-serif; }
+  .wrapper { background-color: #f4f6f8; padding: 40px 20px; }
+  .card { background-color: #ffffff; max-width: 600px; margin: 0 auto; border-radius: 8px;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; }
+  .header { background-color: #1a1f2e; padding: 28px 40px; text-align: center; }
+  .header img { max-width: 160px; max-height: 50px; object-fit: contain; }
+  .header-text { color: #ffffff; font-size: 16px; font-weight: 600; margin-top: 10px; }
+  .alert-bar { background-color: #2563eb; padding: 14px 40px; }
+  .alert-bar p { color: #ffffff; font-size: 14px; font-weight: 600; margin: 0; }
+  .body { padding: 32px 40px; }
+  .body p { color: #4a5568; font-size: 15px; line-height: 1.6; margin: 0 0 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 24px; font-size: 14px; }
+  th { background-color: #f8fafc; color: #718096; font-weight: 600; text-align: left;
+       padding: 10px 14px; border: 1px solid #e2e8f0; text-transform: uppercase;
+       font-size: 11px; letter-spacing: 0.5px; }
+  td { padding: 12px 14px; border: 1px solid #e2e8f0; color: #2d3748; vertical-align: top; }
+  tr:nth-child(even) td { background-color: #f8fafc; }
+  .notes-box { background-color: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px;
+               padding: 16px 20px; margin: 0 0 24px; font-size: 14px; color: #92400e; }
+  .notes-box strong { display: block; margin-bottom: 6px; }
+  .no-notes { color: #a0aec0; font-style: italic; }
+  .footer { background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 40px;
+            text-align: center; }
+  .footer p { color: #a0aec0; font-size: 13px; margin: 4px 0; }
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="logo">
-            <img src="{{logoUrl}}" alt="{{logoAlt}}">
-        </div>
-        <h1>New File Upload</h1>
-        <p>A client has uploaded a new file to the {{portalName}}.</p>
-        <table>
-            <tr>
-                <th>Field</th>
-                <th>Value</th>
-            </tr>
-            <tr>
-                <td>Uploader Email</td>
-                <td>{{uploaderEmail}}</td>
-            </tr>
-            <tr>
-                <td>Client Domain</td>
-                <td>{{clientDomain}}</td>
-            </tr>
-            <tr>
-                <td>Filename</td>
-                <td>{{fileName}}</td>
-            </tr>
-            <tr>
-                <td>File (with GUID)</td>
-                <td>{{fileNameWithGuid}}</td>
-            </tr>
-            <tr>
-                <td>File Size</td>
-                <td>{{fileSize}}</td>
-            </tr>
-            <tr>
-                <td>Upload Date</td>
-                <td>{{uploadDate}}</td>
-            </tr>
-        </table>
-        <div class="notes">
-            <strong>Notes from uploader:</strong><br>
-            {{notes}}
-        </div>
-        <p>Log in to the admin portal to download and review the file.</p>
-        <div class="footer">
-            <p>&copy; {{companyName}}. All rights reserved.</p>
-        </div>
+<div class="wrapper">
+  <div class="card">
+
+    <div class="header">
+      <img src="{{logoUrl}}" alt="{{logoAlt}}">
+      <div class="header-text">{{portalName}}</div>
     </div>
+
+    <div class="alert-bar">
+      <p>&#128196; New file upload received</p>
+    </div>
+
+    <div class="body">
+      <p>A new file has been uploaded to <strong>{{portalName}}</strong>. Details below.</p>
+
+      <table>
+        <tr>
+          <th>Field</th>
+          <th>Value</th>
+        </tr>
+        <tr>
+          <td>Uploader</td>
+          <td>{{uploaderEmail}}</td>
+        </tr>
+        <tr>
+          <td>Filename</td>
+          <td>{{fileName}}</td>
+        </tr>
+        <tr>
+          <td>File Size</td>
+          <td>{{fileSize}}</td>
+        </tr>
+        <tr>
+          <td>Upload Date</td>
+          <td>{{uploadDate}} UTC</td>
+        </tr>
+      </table>
+
+      <div class="notes-box">
+        <strong>Notes from uploader:</strong>
+        <span class="{{notesClass}}">{{notes}}</span>
+      </div>
+
+      <p>Log in to the admin portal to download and review the file.</p>
+    </div>
+
+    <div class="footer">
+      <p>&copy; {{companyName}}. All rights reserved.</p>
+    </div>
+
+  </div>
+</div>
 </body>
 </html>

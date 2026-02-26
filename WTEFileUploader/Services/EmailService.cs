@@ -62,7 +62,7 @@ public class EmailService : IEmailService
                 .Replace("{{fileName}}", fileName)
                 .Replace("{{uploadDate}}", DateTime.UtcNow.ToString("MMMM dd, yyyy h:mm tt"));
 
-            await SendEmailAsync(toEmail, $"File Upload Confirmation - {branding.CompanyName}", body);
+            await SendEmailAsync(toEmail, $"File Upload Confirmation – {branding.CompanyName}", body, branding.CompanyName);
 
             sw.Stop();
             _logger.LogInformation("Sent upload confirmation email to {MaskedEmail} for {FileName} in {ElapsedMs}ms",
@@ -98,19 +98,20 @@ public class EmailService : IEmailService
             var branding = GetBrandingForDomain(upload.ClientDomain?.DomainName);
 
             var template = await LoadTemplateAsync("sales-notification.html", branding);
+            var hasNotes  = !string.IsNullOrWhiteSpace(upload.Notes);
             var body = template
                 .Replace("{{uploaderEmail}}", upload.Email)
                 .Replace("{{fileName}}", upload.OriginalFileName)
-                .Replace("{{fileNameWithGuid}}", upload.FileName)
                 .Replace("{{fileSize}}", FormatFileSize(upload.FileSize))
-                .Replace("{{notes}}", upload.Notes ?? "No notes provided")
+                .Replace("{{notes}}", hasNotes ? upload.Notes! : "No notes provided")
+                .Replace("{{notesClass}}", hasNotes ? "" : "no-notes")
                 .Replace("{{uploadDate}}", upload.UploadDate.ToString("MMMM dd, yyyy h:mm tt"))
                 .Replace("{{clientDomain}}", upload.ClientDomain?.DomainName ?? "Unknown");
 
             var notificationTarget = !string.IsNullOrWhiteSpace(upload.ClientDomain?.NotificationEmail)
                 ? upload.ClientDomain.NotificationEmail
                 : _salesEmail;
-            await SendEmailAsync(notificationTarget, $"New File Upload from {upload.Email}", body);
+            await SendEmailAsync(notificationTarget, $"New Upload – {upload.OriginalFileName} ({branding.CompanyName})", body, branding.CompanyName);
 
             sw.Stop();
             _logger.LogInformation("Sent sales notification email for upload {UploadID} from {MaskedEmail} in {ElapsedMs}ms",
@@ -210,15 +211,19 @@ public class EmailService : IEmailService
         }
     }
 
-    private async Task SendEmailAsync(string to, string subject, string htmlBody)
+    private async Task SendEmailAsync(string to, string subject, string htmlBody, string? fromDisplayName = null)
     {
         using var smtp = new SmtpClient(_smtpHost, _smtpPort);
         smtp.Credentials = new NetworkCredential(_smtpUser, _smtpPassword);
         smtp.EnableSsl = true;
 
+        var from = string.IsNullOrWhiteSpace(fromDisplayName)
+            ? new MailAddress(_fromAddress)
+            : new MailAddress(_fromAddress, fromDisplayName);
+
         using var message = new MailMessage
         {
-            From = new MailAddress(_fromAddress),
+            From = from,
             Subject = subject,
             Body = htmlBody,
             IsBodyHtml = true
