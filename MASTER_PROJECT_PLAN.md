@@ -1,9 +1,9 @@
 # Master Project Plan - WTE File Upload Portal
 
-**Last Updated:** 2026-01-03
-**Status:** Post-MVP, Pre-Production Deployment
-**Version:** 2.0
-**Overall Completion:** 28% | 23 items remaining (~38-59 hours)
+**Last Updated:** 2026-02-26
+**Status:** Feature-Complete v1 — Awaiting Production Deployment
+**Version:** 3.0
+**Overall Completion:** 63% | ~12 items remaining (security/reliability hardening + deployment)
 
 ---
 
@@ -12,10 +12,13 @@
 The WTE File Upload Portal is a production-ready ASP.NET Core 9.0 application with direct-to-S3 upload architecture, comprehensive logging, and fully automated CI/CD deployment pipelines. The MVP is complete and functional. This plan outlines the path to production deployment and subsequent improvements across security, reliability, code quality, and features.
 
 ### Current State
-- ✅ Core functionality complete (direct-to-S3 uploads, email notifications, admin dashboard)
-- ✅ CI/CD pipelines validated (curl SMTP notifications working)
-- ✅ 16 unit tests passing
-- ⚠️ Security hardening needed (credentials, file extensions)
+- ✅ Core upload portal complete (direct-to-S3, multi-file, email notifications, admin dashboard)
+- ✅ Full white-label system: per-domain branding, operational settings, client management UI
+- ✅ Client stats portal: OTP login, upload history, file download, logout
+- ✅ Admin tools: user management, delete/download uploads, per-domain rate limits
+- ✅ Professional HTML email templates with per-client branding
+- ✅ CI/CD pipelines validated
+- ⚠️ Credential security: DB/AWS/SMTP secrets in tracked appsettings.json (user decision pending)
 - ⚠️ Production deployment pending (IIS setup required)
 
 ---
@@ -314,18 +317,23 @@ The WTE File Upload Portal is a production-ready ASP.NET Core 9.0 application wi
 
 ## 🎓 Lessons Learned
 
-### Recent Achievements (December 2025)
+### Recent Achievements (February 2026)
+- ✅ Full white-label client management system built end-to-end
+- ✅ Client stats portal (OTP login + upload history dashboard)
+- ✅ Per-domain branding, extensions, file size limits, rate limits, notification emails
+- ✅ Admin user management, file delete/download, subdomain routing
+- ✅ Professional HTML email templates with per-client From name
+- ✅ 7 white-label clients pre-seeded (HIPAADocs, HiredTechs, DashboardasaService, Prop-Trax, Moblz, LegacySafe, RBC)
+
+### Previous Achievements (December 2025)
 - ✅ Successfully upgraded to curl SMTP for email notifications
 - ✅ Validated full CI/CD pipeline (dev → stage → main)
-- ✅ Multi-recipient email support working perfectly
-- ✅ Self-hosted runner performance issues identified and resolved
+- ✅ Multi-recipient email support working
 
-### Technical Debt Identified
-- Hardcoded credentials in repository (CRITICAL)
-- Dangerous file extensions in allowed list
+### Technical Debt Remaining
+- Hardcoded credentials in repository (CRITICAL — user decision pending)
 - Duplicate code in upload processing
 - Missing PII redaction in logs
-- No explicit test timeout configuration
 
 ### Process Improvements
 - Session directives improve consistency
@@ -338,16 +346,15 @@ The WTE File Upload Portal is a production-ready ASP.NET Core 9.0 application wi
 ## ✅ Next Actions
 
 ### Immediate (This Week)
-1. **Complete repository reorganization** (current session)
-2. **Update all documentation references** to new file locations
-3. **Decide on credential security approach** (gitignore vs keep tracked)
-4. **Begin Sprint 0 IIS setup** (user action required)
+1. **Provide GitHub remote URL** so code can be pushed
+2. **Decide on credential security approach** (gitignore vs keep tracked)
+3. **Begin IIS setup** for production deployment (user action)
 
 ### Short-term (Next 2 Weeks)
-1. Complete production deployment (Sprint 0)
-2. Remove hardcoded credentials (Sprint 1)
-3. Remove dangerous file extensions (Sprint 1)
-4. Implement email retry logic (Sprint 1)
+1. Complete production deployment
+2. Remove/secure hardcoded credentials
+3. Add logo URLs for 7 white-label clients in Admin → Domains
+4. Configure subdomain DNS for white-label portals
 
 ### Mid-term (Weeks 3-9)
 1. Code quality improvements (Sprint 2)
@@ -361,7 +368,7 @@ The WTE File Upload Portal is a production-ready ASP.NET Core 9.0 application wi
 
 ---
 
-**Document Status:** ✅ Complete and Ready for Use
-**Last Updated:** 2026-01-03
-**Next Review:** After Sprint 0 completion
+**Document Status:** ✅ Current
+**Last Updated:** 2026-02-26
+**Next Review:** After production deployment
 **Owner:** WTE Development Team

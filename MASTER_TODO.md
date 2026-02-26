@@ -1,9 +1,9 @@
 # Master TODO - WTE File Upload Portal
 
-**Last Updated:** 2026-01-03
-**Progress:** 9/32 completed (28%) | 23 remaining
+**Last Updated:** 2026-02-26
+**Progress:** 20/32 completed (63%) | 12 remaining
 **Current .NET Version:** 9.0
-**Current Phase:** Post-MVP, Pre-Production Deployment
+**Current Phase:** Feature-Complete v1 — Awaiting Production Deployment
 
 ---
 
@@ -21,11 +21,9 @@
   - [ ] Update deployment docs
   - **Status:** User has requested to skip .gitignore changes for now
 
-- [ ] **#2** Remove dangerous file extensions (30 min)
-  - [ ] Remove: `.env`, `.key`, `.pem`, `.pfx`, `.sql`, `.ini`, `.toml`
-  - [ ] Update allowed extensions list
-  - [ ] Test upload rejection
-  - [ ] Update documentation
+- [x] **#2** Remove dangerous file extensions ✅ (2026-02-26)
+  - [x] Remove: `.env`, `.key`, `.pem`, `.pfx`, `.sql`, `.ini`, `.toml`
+  - [x] Updated allowed extensions list in appsettings.json
 
 ---
 
@@ -227,6 +225,32 @@
 - [x] **#7** Configure deployment paths and runner labels ✅ (Session 5)
 - [x] **#8** Fix PowerShell compatibility for IIS modules ✅ (Session 5)
 - [x] **#9** Update all documentation with D:\Websites paths ✅ (Session 5)
+- [x] **#10** Remove dangerous file extensions ✅ (2026-02-26)
+- [x] **#11** White-label client management system ✅ (2026-02-26)
+  - Per-domain branding overrides (company name, logo, portal name, support email)
+  - Per-domain operational settings (allowed extensions, max file size, notification email, rate limit)
+  - Per-domain IsActive gate — inactive domains blocked at upload
+  - Admin UI: create, edit, clone, deactivate clients (Admin → Domains)
+  - Subdomain routing — `upload.client.com` auto-applies branding
+  - 7 white-label clients pre-seeded
+- [x] **#12** Admin user management UI ✅ (2026-02-26)
+  - Add, activate/deactivate, remove admin accounts (Admin → Admins)
+  - Self-removal and self-deactivation guards
+- [x] **#13** Delete upload from admin ✅ (2026-02-26)
+  - Trash button removes DB record + S3 object
+- [x] **#14** Admin file download ✅ (2026-02-26)
+  - Filename links + download button generate presigned S3 URLs
+- [x] **#15** Per-domain rate limit ✅ (2026-02-26)
+  - `MaxUploadsPerHour` on `ClientDomains`; falls back to global when null
+- [x] **#16** Email template redesigns ✅ (2026-02-26)
+  - Professional HTML templates for upload confirmation, sales notification, admin OTP
+  - Per-client From display name in sent emails
+- [x] **#17** Client stats portal ✅ (2026-02-26)
+  - OTP login for any email from an active ClientDomain (`/Client/Login`)
+  - Domain-scoped upload history with search and pagination (`/Client/Dashboard`)
+  - Summary stats: total files, total size, first/last upload
+  - Per-domain file download with IDOR protection (`/Client/DownloadFile`)
+  - Logout (`/Client/Logout`)
 
 ---
 
@@ -291,19 +315,17 @@
 
 ## 📊 Summary Statistics
 
-**Total Items:** 32
-**Completed:** 9 (28%)
-**Remaining:** 23 (72%)
+**Total Items:** 32 (plus 8 new items added Feb 2026)
+**Completed:** 20 (63%)
+**Remaining:** ~12 (37%)
 
 **By Priority:**
-- 🔴 Critical: 2 items (2.5-3.5 hours)
-- 🟡 High: 6 items (9.5-12.5 hours)
-- 🟢 Medium: 8 items (14.5-23.5 hours)
-- 🔵 Low: 7 items (11.5-19.5 hours)
+- 🔴 Critical: 1 item remaining (credential security — user decision pending)
+- 🟡 High: 4 items (email retry, session cookie, CSP, startup validation)
+- 🟢 Medium: 5 items (code quality, DB resilience, OTP index, notes validation)
+- 🔵 Low: 2 items (audit logging, file content validation)
 
-**Total Remaining Effort:** 38-59 hours (5-7 developer days)
-
-**Recommended Focus:** Start with Sprint 1 (Items #1-9)
+**Recommended Focus:** Production deployment, then credential security decision
 
 ---
 
