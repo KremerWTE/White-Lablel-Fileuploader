@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-02-26
 **Current Branch:** main
-**Overall Progress:** Feature-complete for v1 — awaiting production deployment
+**Overall Progress:** Feature-complete for v1 (including client portal) — awaiting production deployment
 
 ---
 
@@ -34,6 +34,15 @@
 - [x] Upload counts in Domains list link to Dashboard filtered by domain
 - [x] Dangerous file extensions removed from global allow-list
       (`.env`, `.key`, `.pem`, `.sql`, `.ini`, etc.)
+- [x] Delete upload from admin dashboard (removes DB record + S3 object)
+- [x] Download link in admin dashboard (presigned S3 URL)
+
+### Client Stats Portal
+- [x] OTP login for any email from an active ClientDomain (`/Client/Login`)
+- [x] Per-domain upload history with search and pagination (`/Client/Dashboard`)
+- [x] Summary stats: total files, total size, first/last upload date
+- [x] Per-domain file download with IDOR protection (`/Client/DownloadFile`)
+- [x] Logout (`/Client/Logout`)
 
 ---
 
@@ -82,10 +91,7 @@ which is tracked in git
 
 | # | Feature | Status | Notes |
 |---|---------|--------|-------|
-| 5 | **Per-domain rate limit** | ✅ Done | `MaxUploadsPerHour` on `ClientDomains`; falls back to global when null |
-| 6 | **Delete upload from admin** | ✅ Done | Trash button removes DB record + S3 object |
-| 7 | **Download link in admin** | ✅ Done | Filename and Download button both generate presigned S3 URL |
-| 8 | **Subdomain DNS setup** | User action | Point `upload.hipaadocs.com` etc. to the portal server and add host bindings in IIS |
+| 5 | **Subdomain DNS setup** | User action | Point `upload.hipaadocs.com` etc. to the portal server and add host bindings in IIS |
 
 ---
 
@@ -99,6 +105,7 @@ which is tracked in git
 | `WTEFileUploader/Config/BrandingResolver.cs` | Per-domain branding + subdomain routing |
 | `WTEFileUploader/Pages/Admin/Domains.cshtml` | Client management UI |
 | `WTEFileUploader/Pages/Admin/Admins.cshtml` | Admin user management UI |
+| `WTEFileUploader/Pages/Client/` | Client stats portal (Login, Dashboard, Download, Logout) |
 | `WTEFileUploader/Migrations/` | EF Core migration history |
 | `.github/workflows/SETUP_GUIDE.md` | Production deployment instructions |
 | `docs/setup/seed-clients.ps1` | PowerShell fallback seeder for DB |
