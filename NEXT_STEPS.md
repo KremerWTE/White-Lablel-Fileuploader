@@ -80,11 +80,11 @@ which is tracked in git
 
 ## 🟡 Optional Improvements (post-launch)
 
-| # | Feature | Effort | Notes |
+| # | Feature | Status | Notes |
 |---|---------|--------|-------|
-| 5 | **Per-domain rate limit** | Small | Currently global `MaxUploadsPerHour:10`; add `MaxUploadsPerHour` column to `ClientDomains` |
-| 6 | **Delete upload from admin** | Small | Dashboard rows have no delete; would remove DB record + S3 object |
-| 7 | **Download link in admin** | Small | Dashboard rows could link directly to the S3 presigned URL for quick review |
+| 5 | **Per-domain rate limit** | ✅ Done | `MaxUploadsPerHour` on `ClientDomains`; falls back to global when null |
+| 6 | **Delete upload from admin** | ✅ Done | Trash button removes DB record + S3 object |
+| 7 | **Download link in admin** | ✅ Done | Filename and Download button both generate presigned S3 URL |
 | 8 | **Subdomain DNS setup** | User action | Point `upload.hipaadocs.com` etc. to the portal server and add host bindings in IIS |
 
 ---
