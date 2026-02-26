@@ -267,6 +267,9 @@
         <a href="/Admin/Domains" class="active">
             <i class="bi bi-building"></i> Domains
         </a>
+        <a href="/Admin/Admins">
+            <i class="bi bi-people"></i> Admins
+        </a>
     </nav>
 
     @if (showForm)
@@ -495,7 +498,19 @@
                         {
                             <tr>
                                 <td>@domain.DomainName</td>
-                                <td>@domain.TotalUploads</td>
+                                <td>
+                                    @if (domain.TotalUploads > 0)
+                                    {
+                                        <a href="/Admin/Dashboard?FilterDomain=@domain.DomainName"
+                                           style="color: var(--primary-blue); text-decoration: none;">
+                                            @domain.TotalUploads
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: var(--text-secondary);">0</span>
+                                    }
+                                </td>
                                 <td>
                                     @if (domain.IsActive)
                                     {

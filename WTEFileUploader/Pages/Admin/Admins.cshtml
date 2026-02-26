@@ -1,0 +1,339 @@
+@page
+@model WTEFileUploader.Pages.Admin.AdminsModel
+@{
+    ViewData["Title"] = "Admin Users - " + Branding.Value.CompanyName;
+}
+
+<style>
+    .admin-nav {
+        display: flex;
+        gap: 15px;
+        margin: 20px 0;
+        padding: 15px;
+        background: rgba(30, 30, 45, 0.6);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+    }
+
+    .admin-nav a {
+        padding: 10px 20px;
+        text-decoration: none;
+        color: var(--text-primary);
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        border: 1px solid transparent;
+    }
+
+    .admin-nav a:hover {
+        background: rgba(74, 158, 255, 0.1);
+        border-color: var(--primary-blue);
+    }
+
+    .admin-nav a.active {
+        background: var(--primary-blue);
+        color: white;
+        box-shadow: 0 2px 10px var(--primary-blue-glow);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: rgba(74, 158, 255, 0.2);
+        padding: 14px 12px;
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 2px solid var(--primary-blue);
+        color: var(--primary-blue);
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--glass-border);
+        color: var(--text-primary);
+        font-size: 15px;
+        vertical-align: middle;
+    }
+
+    tr:hover {
+        background: var(--bg-card-hover);
+    }
+
+    .badge-active {
+        color: #28c864;
+        font-size: 13px;
+    }
+
+    .badge-inactive {
+        color: #8a9299;
+        font-size: 13px;
+    }
+
+    .badge-you {
+        background: rgba(74, 158, 255, 0.15);
+        color: #4a9eff;
+        border: 1px solid rgba(74, 158, 255, 0.3);
+        padding: 2px 8px;
+        border-radius: 20px;
+        font-size: 12px;
+        margin-left: 6px;
+    }
+
+    .btn-small {
+        padding: 7px 14px;
+        font-size: 13px;
+        background: var(--primary-blue);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.2s ease;
+        box-shadow: 0 2px 8px var(--primary-blue-glow);
+    }
+
+    .btn-small:hover {
+        background: var(--primary-blue-hover);
+        transform: translateY(-1px);
+    }
+
+    .btn-secondary-small {
+        padding: 7px 14px;
+        font-size: 13px;
+        background: rgba(108, 117, 125, 0.3);
+        color: var(--text-primary);
+        border: 1px solid rgba(108, 117, 125, 0.4);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-secondary-small:hover {
+        background: rgba(108, 117, 125, 0.5);
+        transform: translateY(-1px);
+    }
+
+    .btn-danger-small {
+        padding: 7px 14px;
+        font-size: 13px;
+        background: rgba(220, 53, 69, 0.7);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-danger-small:hover {
+        background: #dc3545;
+        transform: translateY(-1px);
+    }
+
+    .add-form {
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+
+    .add-form .form-group {
+        flex: 1;
+        min-width: 260px;
+        margin-bottom: 0;
+    }
+
+    .card-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .alert-success {
+        padding: 12px 16px;
+        background: rgba(40, 200, 100, 0.12);
+        border: 1px solid rgba(40, 200, 100, 0.35);
+        border-radius: 8px;
+        color: #28c864;
+        margin-bottom: 20px;
+        font-size: 14px;
+    }
+
+    .alert-error {
+        padding: 12px 16px;
+        background: rgba(220, 53, 69, 0.12);
+        border: 1px solid rgba(220, 53, 69, 0.35);
+        border-radius: 8px;
+        color: #ff6b7a;
+        margin-bottom: 20px;
+        font-size: 14px;
+    }
+
+    .text-muted-sm {
+        font-size: 12px;
+        color: var(--text-secondary);
+    }
+</style>
+
+<div class="container" style="max-width: 1100px;">
+    <div class="logo-container">
+        <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo" style="max-width: 200px;">
+    </div>
+
+    <!-- Admin Navigation -->
+    <nav class="admin-nav">
+        <a href="/Admin/Dashboard">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/Admin/HealthCheck">
+            <i class="bi bi-heart-pulse"></i> Health Check
+        </a>
+        <a href="/Admin/Logs">
+            <i class="bi bi-file-text"></i> Logs
+        </a>
+        <a href="/Admin/Domains">
+            <i class="bi bi-building"></i> Domains
+        </a>
+        <a href="/Admin/Admins" class="active">
+            <i class="bi bi-people"></i> Admins
+        </a>
+    </nav>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert-success"><i class="bi bi-check-circle"></i> @Model.SuccessMessage</div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert-error"><i class="bi bi-exclamation-triangle"></i> @Model.ErrorMessage</div>
+    }
+
+    <!-- Add New Admin -->
+    <div class="card" style="margin-bottom: 24px;">
+        <h3 style="margin-bottom: 16px;"><i class="bi bi-person-plus"></i> Add Admin User</h3>
+        <form method="post" asp-page-handler="Add">
+            <div class="add-form">
+                <div class="form-group">
+                    <label for="NewEmail">Email Address</label>
+                    <input type="email" id="NewEmail" asp-for="NewEmail"
+                           placeholder="admin@example.com" maxlength="255" required>
+                    <span asp-validation-for="NewEmail" style="color: #ff6b7a; font-size: 12px;"></span>
+                </div>
+                <button type="submit" class="btn-small" style="margin-bottom: 0;">
+                    <i class="bi bi-plus-circle"></i> Add Admin
+                </button>
+            </div>
+            <p class="text-muted-sm">
+                The user will be able to log in via OTP sent to this email address.
+                Admins are not domain-restricted — any email domain is allowed.
+            </p>
+        </form>
+    </div>
+
+    <!-- Admin List -->
+    <div class="card">
+        <div class="card-header-row">
+            <h2 style="margin: 0;">
+                <i class="bi bi-people"></i> Admin Users
+                <span style="font-size: 15px; font-weight: 400; color: var(--text-secondary); margin-left: 8px;">
+                    (@Model.AdminUsers.Count total)
+                </span>
+            </h2>
+        </div>
+
+        @if (!Model.AdminUsers.Any())
+        {
+            <p style="color: var(--text-secondary); padding: 20px 0;">No admin users found.</p>
+        }
+        else
+        {
+            <div style="overflow-x: auto; background: rgba(10, 10, 20, 0.4); border-radius: 12px; padding: 10px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Last Login</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var admin in Model.AdminUsers)
+                        {
+                            var isSelf = admin.Email.Equals(Model.CurrentAdminEmail, StringComparison.OrdinalIgnoreCase);
+                            <tr>
+                                <td>
+                                    @admin.Email
+                                    @if (isSelf)
+                                    {
+                                        <span class="badge-you">you</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (admin.IsActive)
+                                    {
+                                        <span class="badge-active">● Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-inactive">○ Inactive</span>
+                                    }
+                                </td>
+                                <td class="text-muted-sm">@admin.CreatedDate.ToString("yyyy-MM-dd")</td>
+                                <td class="text-muted-sm">
+                                    @(admin.LastLoginDate.HasValue
+                                        ? admin.LastLoginDate.Value.ToString("yyyy-MM-dd HH:mm") + " UTC"
+                                        : "Never")
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <!-- Toggle active/inactive -->
+                                    <form method="post" asp-page-handler="Toggle" style="display: inline;">
+                                        <input type="hidden" asp-for="TargetAdminId" value="@admin.AdminID" />
+                                        @if (admin.IsActive)
+                                        {
+                                            <button type="submit" class="btn-secondary-small"
+                                                    @(isSelf ? "disabled title=\"Cannot deactivate your own account\"" : "")
+                                                    style="margin-right: 6px; @(isSelf ? "opacity:0.4; cursor:not-allowed;" : "")">
+                                                <i class="bi bi-pause-circle"></i> Deactivate
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="submit" class="btn-small" style="margin-right: 6px;">
+                                                <i class="bi bi-play-circle"></i> Activate
+                                            </button>
+                                        }
+                                    </form>
+                                    <!-- Remove -->
+                                    <form method="post" asp-page-handler="Remove" style="display: inline;"
+                                          onsubmit="return confirm('Remove @admin.Email from admin access? This cannot be undone.')">
+                                        <input type="hidden" asp-for="TargetAdminId" value="@admin.AdminID" />
+                                        <button type="submit" class="btn-danger-small"
+                                                @(isSelf ? "disabled title=\"Cannot remove your own account\"" : "")
+                                                style="@(isSelf ? "opacity:0.4; cursor:not-allowed;" : "")">
+                                            <i class="bi bi-trash"></i> Remove
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="footer">
+        <div class="copyright">© @DateTime.Now.Year @Branding.Value.CompanyName. All rights reserved.</div>
+    </div>
+</div>
