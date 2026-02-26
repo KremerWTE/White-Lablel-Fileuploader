@@ -1,0 +1,90 @@
+@page
+@model WTEFileUploader.Pages.Client.LoginModel
+@{
+    ViewData["Title"] = "Client Portal Login - " + Branding.Value.CompanyName;
+}
+
+<div class="container">
+    <div class="logo-container">
+        <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo">
+    </div>
+
+    <div class="card">
+        <h1>@Branding.Value.PortalName</h1>
+
+        @if (!Model.OTPSent)
+        {
+            <p>Enter your work email to receive a one-time login code and view your upload history.</p>
+
+            <form method="post" asp-page-handler="SendOTP">
+                <div class="form-group">
+                    <label for="Email">Work Email Address</label>
+                    <input type="email" id="Email" name="Email" asp-for="Email"
+                           placeholder="you@yourcompany.com" required autofocus>
+                    <span asp-validation-for="Email" class="error-message"></span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="error-message" style="margin-bottom: 20px;">@Model.ErrorMessage</div>
+                }
+
+                <button type="submit" class="btn btn-primary">Send Login Code</button>
+            </form>
+        }
+        else
+        {
+            <p>A login code has been sent to <strong>@Model.Email</strong></p>
+            <p style="font-size: 14px; color: var(--text-secondary);">The code expires in 15 minutes.</p>
+
+            <form method="post" asp-page-handler="VerifyOTP">
+                <input type="hidden" asp-for="Email" />
+
+                <div class="form-group">
+                    <label for="OTPCode">Login Code</label>
+                    <input type="text" id="OTPCode" name="OTPCode" asp-for="OTPCode"
+                           placeholder="XXXX-XXXX-XXXX" maxlength="14"
+                           style="font-size: 20px; letter-spacing: 2px; text-align: center;"
+                           required autofocus>
+                    <span asp-validation-for="OTPCode" class="error-message"></span>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    <div class="error-message" style="margin-bottom: 20px;">@Model.ErrorMessage</div>
+                }
+
+                <button type="submit" class="btn btn-primary">Sign In</button>
+            </form>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <a href="/Client/Login" style="color: var(--primary-blue); text-decoration: none;">
+                    Request a new code
+                </a>
+            </div>
+        }
+    </div>
+
+    <div class="footer">
+        <div class="copyright">© @DateTime.Now.Year @Branding.Value.CompanyName. All rights reserved.</div>
+        <div style="margin-top: 6px; font-size: 13px; color: var(--text-secondary);">
+            Need help? <a href="mailto:@Branding.Value.SupportEmail" style="color: var(--primary-blue); text-decoration: none;">@Branding.Value.SupportEmail</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const otpInput = document.getElementById('OTPCode');
+        if (otpInput) {
+            otpInput.addEventListener('input', function (e) {
+                let value = e.target.value.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+                if (value.length > 12) value = value.substring(0, 12);
+                if (value.length > 8)      e.target.value = value.substring(0,4) + '-' + value.substring(4,8) + '-' + value.substring(8);
+                else if (value.length > 4) e.target.value = value.substring(0,4) + '-' + value.substring(4);
+                else                       e.target.value = value;
+            });
+        }
+    </script>
+}

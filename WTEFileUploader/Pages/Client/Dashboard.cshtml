@@ -1,0 +1,322 @@
+@page
+@model WTEFileUploader.Pages.Client.DashboardModel
+@{
+    ViewData["Title"] = "My Uploads - " + Branding.Value.CompanyName;
+}
+
+<style>
+    .container {
+        max-width: 1200px !important;
+        width: 95% !important;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: rgba(74, 158, 255, 0.08);
+        border: 1px solid rgba(74, 158, 255, 0.2);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--primary-blue);
+        display: block;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-top: 4px;
+    }
+
+    .search-bar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 24px;
+    }
+
+    .search-bar input {
+        flex: 1;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        background: rgba(10, 10, 20, 0.4);
+        border-radius: 12px;
+        padding: 10px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        background: rgba(74, 158, 255, 0.2);
+        padding: 14px 12px;
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 2px solid var(--primary-blue);
+        color: var(--primary-blue);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--glass-border);
+        color: var(--text-primary);
+        font-size: 14px;
+    }
+
+    tr:hover { background: var(--bg-card-hover); }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 30px;
+    }
+
+    .pagination a, .pagination span {
+        padding: 10px 16px;
+        background: rgba(30, 30, 45, 0.6);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--text-primary);
+        transition: all 0.2s;
+    }
+
+    .pagination a:hover {
+        border-color: var(--primary-blue);
+        color: var(--primary-blue);
+    }
+
+    .pagination .active {
+        background: var(--primary-blue);
+        border-color: var(--primary-blue);
+        color: white;
+    }
+
+    .notes-cell {
+        max-width: 220px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .btn-download {
+        padding: 6px 14px;
+        font-size: 13px;
+        background: rgba(74, 158, 255, 0.15);
+        border: 1px solid rgba(74, 158, 255, 0.4);
+        border-radius: 6px;
+        color: var(--primary-blue);
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+
+    .btn-download:hover {
+        background: var(--primary-blue);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-secondary);
+    }
+
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+
+    @@media (max-width: 768px) {
+        .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+</style>
+
+<div class="container">
+    <div class="logo-container">
+        <img src="@Branding.Value.LogoUrl" alt="@Branding.Value.LogoAlt" class="logo">
+    </div>
+
+    <div class="card">
+        <div class="page-header">
+            <div>
+                <h1 style="margin-bottom: 4px;">My Uploads</h1>
+                <div style="font-size: 14px; color: var(--text-secondary);">
+                    Signed in as <strong style="color: var(--text-primary);">@Model.ClientEmail</strong>
+                </div>
+            </div>
+            <a href="/Client/Logout" style="color: var(--text-secondary); text-decoration: none; font-size: 14px;
+                padding: 8px 16px; border: 1px solid var(--glass-border); border-radius: 8px;
+                transition: all 0.2s;"
+               onmouseover="this.style.borderColor='var(--error-red)';this.style.color='var(--error-red)'"
+               onmouseout="this.style.borderColor='var(--glass-border)';this.style.color='var(--text-secondary)'">
+                Sign Out
+            </a>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value">@Model.TotalFiles</span>
+                <div class="stat-label">Total Files</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">@Model.FormatFileSize(Model.TotalBytes)</span>
+                <div class="stat-label">Total Size</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" style="font-size: 18px;">
+                    @(Model.FirstUpload.HasValue ? Model.FirstUpload.Value.ToString("MMM d, yyyy") : "—")
+                </span>
+                <div class="stat-label">First Upload</div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value" style="font-size: 18px;">
+                    @(Model.LastUpload.HasValue ? Model.LastUpload.Value.ToString("MMM d, yyyy") : "—")
+                </span>
+                <div class="stat-label">Last Upload</div>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <form method="get" class="search-bar">
+            <input type="text" name="SearchQuery" value="@Model.SearchQuery"
+                   placeholder="Search by filename, email, or notes…" />
+            <button type="submit" class="btn btn-primary" style="white-space: nowrap;">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+            {
+                <a href="/Client/Dashboard" class="btn" style="white-space: nowrap;
+                    background: rgba(30,30,45,0.6); border: 1px solid var(--glass-border);
+                    border-radius: 8px; padding: 12px 20px; color: var(--text-secondary);
+                    text-decoration: none;">Clear</a>
+            }
+        </form>
+
+        <!-- Upload Table -->
+        @if (Model.Uploads.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="icon">📂</div>
+                @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+                {
+                    <div>No uploads match your search.</div>
+                }
+                else
+                {
+                    <div>No uploads yet.</div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Filename</th>
+                            <th>Size</th>
+                            <th>Notes</th>
+                            <th>Download</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var upload in Model.Uploads)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap; color: var(--text-secondary); font-size: 13px;">
+                                    @upload.UploadDate.ToLocalTime().ToString("MMM d, yyyy h:mm tt")
+                                </td>
+                                <td>
+                                    <span title="@upload.OriginalFileName">
+                                        @(upload.OriginalFileName.Length > 50
+                                            ? upload.OriginalFileName[..47] + "..."
+                                            : upload.OriginalFileName)
+                                    </span>
+                                </td>
+                                <td style="white-space: nowrap; color: var(--text-secondary); font-size: 13px;">
+                                    @Model.FormatFileSize(upload.FileSize)
+                                </td>
+                                <td>
+                                    <div class="notes-cell" title="@upload.Notes">
+                                        @(string.IsNullOrWhiteSpace(upload.Notes) ? "—" : upload.Notes)
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="/Client/DownloadFile?uploadId=@upload.UploadID"
+                                       class="btn-download">↓ Download</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            @if (Model.TotalPages > 1)
+            {
+                <div class="pagination">
+                    @if (Model.PageNumber > 1)
+                    {
+                        <a href="?page=@(Model.PageNumber - 1)@(!string.IsNullOrWhiteSpace(Model.SearchQuery) ? "&SearchQuery=" + Uri.EscapeDataString(Model.SearchQuery) : "")">← Prev</a>
+                    }
+
+                    @for (int p = Math.Max(1, Model.PageNumber - 2); p <= Math.Min(Model.TotalPages, Model.PageNumber + 2); p++)
+                    {
+                        if (p == Model.PageNumber)
+                        {
+                            <span class="active">@p</span>
+                        }
+                        else
+                        {
+                            <a href="?page=@p@(!string.IsNullOrWhiteSpace(Model.SearchQuery) ? "&SearchQuery=" + Uri.EscapeDataString(Model.SearchQuery) : "")">@p</a>
+                        }
+                    }
+
+                    @if (Model.PageNumber < Model.TotalPages)
+                    {
+                        <a href="?page=@(Model.PageNumber + 1)@(!string.IsNullOrWhiteSpace(Model.SearchQuery) ? "&SearchQuery=" + Uri.EscapeDataString(Model.SearchQuery) : "")">Next →</a>
+                    }
+                </div>
+                <div style="text-align: center; margin-top: 12px; color: var(--text-secondary); font-size: 13px;">
+                    Page @Model.PageNumber of @Model.TotalPages
+                </div>
+            }
+        }
+    </div>
+
+    <div class="footer">
+        <div class="copyright">© @DateTime.Now.Year @Branding.Value.CompanyName. All rights reserved.</div>
+        <div style="margin-top: 6px; font-size: 13px; color: var(--text-secondary);">
+            Need help? <a href="mailto:@Branding.Value.SupportEmail" style="color: var(--primary-blue); text-decoration: none;">@Branding.Value.SupportEmail</a>
+        </div>
+    </div>
+</div>
