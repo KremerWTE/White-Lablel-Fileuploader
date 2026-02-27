@@ -60,3 +60,48 @@ PublishProfiles/
 
 # Claude settings
 .claude/settings.local.json
+
+# ============================================================
+# FileUploader-WL — Project-Specific Exclusions
+# ============================================================
+
+# ASP.NET Core production secrets — NEVER commit these
+appsettings.Production.json
+appsettings.*.json
+!appsettings.json
+!appsettings.Development.json
+
+# ASP.NET Core Data Protection keys
+**/DataProtection-Keys/
+
+# Entity Framework Core scaffolding temp
+*.efbundle
+
+# Published output
+publish/
+**/publish/
+
+# Test results and coverage
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+*.trx
+
+# Data directory — temp and generated files only
+data/temp/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# SQLite (if used in dev)
+*.db
+*.db-shm
+*.db-wal
+
+# IIS Express
+.vs/
+applicationhost.config
+
+# User secrets (local dev)
+secrets.json

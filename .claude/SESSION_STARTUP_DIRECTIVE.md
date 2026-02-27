@@ -1,8 +1,9 @@
-# Session Startup Directive - Condensed (Restrictive Tier)
+# Session Startup Directive — FileUploader-WL
 
-**Purpose:** Optimized startup protocol for [PROJECT_NAME]
-**Version:** v1.3 (restrictive tier - token optimized + stricter Quick Mode)
-**Full Version:** Available in `templates/directives/restrictive/SESSION_STARTUP_DIRECTIVE.md`
+**Project:** WTE File Upload Portal (White-Label)
+**Repo:** https://github.com/KremerWTE/White-Lablel-Fileuploader
+**Stack:** ASP.NET Core 9 · Razor Pages · EF Core · MySQL · AWS S3 · IIS
+**Version:** v1.4 (project-specific — restrictive tier)
 **Safety Level:** Maximum
 
 ---
@@ -11,23 +12,20 @@
 
 ### Startup Modes (Choose Based on Session Type)
 
-**Quick Mode (NEXT_STEPS only)** - 80% of sessions
+**Quick Mode (NEXT_STEPS only)** — 80% of sessions
 - Use when: Resuming recent work, current tasks clear
 - Load: `NEXT_STEPS.md` only (~400 tokens)
-- Time: <5 seconds
-- Best for: Continuation work, straightforward tasks
+- Best for: Continuation work, bug fixes, minor features
 
-**Balanced Mode (Context + TODO)** - 15% of sessions
+**Balanced Mode (Context + TODO)** — 15% of sessions
 - Use when: Starting new phase, need full task context
-- Load: TODO + latest session + NEXT_STEPS (~3-5k tokens)
-- Time: ~10 seconds
-- Best for: Phase transitions, planning sessions
+- Load: `NEXT_STEPS.md` + `MASTER_TODO.md` + latest session (~3–5k tokens)
+- Best for: Phase transitions, planning, first session after a break (>1 day)
 
-**Comprehensive Mode (Full Context)** - 5% of sessions
+**Comprehensive Mode (Full Context)** — 5% of sessions
 - Use when: Major planning, architecture decisions, complex analysis
-- Load: All context (TODO + plan + README + structure + session) (~8-12k tokens)
-- Time: ~15 seconds
-- Best for: Major planning, critical decisions
+- Load: All context (TODO + plan + README + structure + session) (~8–12k tokens)
+- Best for: Major planning, critical decisions, new contributor onboarding
 
 ---
 
@@ -35,10 +33,9 @@
 
 ### Quick Mode Steps (4 Steps) ⚡ FASTEST
 
-**Step 1: Branch Safety** ⚠️ CRITICAL - MANDATORY
+**Step 1: Branch Safety** ⚠️ CRITICAL — MANDATORY
 
 ```bash
-# Check current branch
 git branch --show-current
 ```
 
@@ -46,14 +43,15 @@ git branch --show-current
 - **Exact Match:** `main`, `master`, `dev`
 - **Contains Pattern:** `beta`, `stage`, `staging`, `production`, `prod`, `deploy`
 
-**Safe Branches:** `feature/*`, `*dev*` (except `dev` alone), `username_*`, `fix/*`, `bugfix/*`, `hotfix/*`
+**Safe Branches:**
+- `kremer-dev` ✅ (primary working branch for this project)
+- `feature/*`, `fix/*`, `bugfix/*`, `hotfix/*`, `*dev*` (not `dev` alone)
 
-**If Protected → MANDATORY Action:**
+**If on Protected Branch → MANDATORY Action:**
 ```bash
-# CREATE new working branch IMMEDIATELY
+git checkout kremer-dev
+# or create a feature branch:
 git checkout -b feature/[FEATURE_NAME]
-# OR
-git checkout -b [USERNAME]_dev_branch
 ```
 
 **Step 2: Sync with Remote** (REQUIRED)
@@ -65,66 +63,58 @@ git fetch origin && git pull origin $(git branch --show-current)
 **Step 3: Load NEXT_STEPS.md ONLY** ⚡
 
 **READ:**
-- `NEXT_STEPS.md` (~400 tokens) - Immediate task context
+- `NEXT_STEPS.md` (~400 tokens) — Immediate task context
 
 **❌ DO NOT READ in Quick Mode:**
-- ❌ MASTER_TODO_AND_PROJECT_PLAN.md
 - ❌ MASTER_TODO.md
-- ❌ PROJECT_PLAN.md
+- ❌ MASTER_PROJECT_PLAN.md
 - ❌ README.md
-- ❌ PROJECT_STRUCTURE.md
 - ❌ Session summaries
 - ❌ Architecture docs
 - ❌ **ANY other files** unless explicitly needed for your specific task
 
-**CRITICAL:** Quick Mode is for continuation work. If you need full context, use Balanced or Comprehensive Mode instead.
-
 **Step 4: Present Summary**
 
-Show: Branch status, current phase, next 3-5 tasks, recent completion.
+Show: Branch status, current phase, next 3–5 tasks, recent completion.
 
 ---
 
 ### Balanced Mode Steps (5 Steps)
 
-**Step 1-2:** Same as Quick Mode (branch safety + sync) - MANDATORY
+**Step 1–2:** Same as Quick Mode (branch safety + sync) — MANDATORY
 
 **Step 3: Load Context Files**
 
 **Required:**
-1. **NEXT_STEPS.md** - Immediate tasks
-2. **MASTER_TODO_AND_PROJECT_PLAN.md** - Full project context
-3. **Latest Session** - `sessions/recent/[LATEST].md`
+1. `NEXT_STEPS.md` — Immediate tasks
+2. `MASTER_TODO.md` — Full task list (prioritized, 32 items)
+3. `sessions/recent/[LATEST].md` — Latest session summary
 
 **Optional:**
-4. **PROJECT_STRUCTURE.md** - If structure questions exist
-
-**Step 4-5:** Analysis and summary
+4. `MASTER_PROJECT_PLAN.md` — If architecture/strategy questions exist
 
 ---
 
 ### Comprehensive Mode Steps (6 Steps)
 
-**Step 1-2:** Same as Quick Mode (branch safety + sync) - MANDATORY
+**Step 1–2:** Same as Quick Mode (branch safety + sync) — MANDATORY
 
 **Step 3: Load Full Context**
 
 **Load All:**
-1. NEXT_STEPS.md
-2. MASTER_TODO_AND_PROJECT_PLAN.md
-3. Latest session summary
-4. README.md
-5. PROJECT_STRUCTURE.md
-6. Relevant architecture docs
-
-**Step 4-6:** Deep analysis, decision documentation, summary
+1. `NEXT_STEPS.md`
+2. `MASTER_TODO.md`
+3. `MASTER_PROJECT_PLAN.md`
+4. Latest session summary
+5. `README.md`
+6. Relevant docs from `docs/reference/` or `docs/architecture/`
 
 ---
 
 ## 📋 Startup Summary Format (All Modes)
 
 ```markdown
-# Session Startup - [PROJECT_NAME]
+# Session Startup — FileUploader-WL
 
 **Branch:** [BRANCH] | **Status:** [✅ Safe / ⚠️ Protected]
 **Phase:** [CURRENT_PHASE] ([PERCENT]% complete)
@@ -139,14 +129,14 @@ Show: Branch status, current phase, next 3-5 tasks, recent completion.
 - [LAST_SESSION_COMPLETION]
 
 ## Branch Safety
-[✅ Safe branch / ⚠️ PROTECTED - Action required]
+[✅ Safe branch / ⚠️ PROTECTED — Action required]
 
 What would you like to focus on?
 ```
 
 ---
 
-## ⚠️ Critical Rules - STRICTLY ENFORCED
+## ⚠️ Critical Rules — STRICTLY ENFORCED
 
 ### Git Prohibitions (MANDATORY)
 
@@ -164,156 +154,172 @@ What would you like to focus on?
 - ✅ Branch safety check at EVERY startup
 - ✅ Sync with remote BEFORE starting work
 - ✅ Conventional commit format: `type(scope): description`
-  - Types: feat, fix, docs, test, chore, ci, refactor, perf, style
+  - Types: `feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`, `perf`, `style`
   - Minimum 10 characters
 - ✅ Descriptive commit messages (explain WHY, not just WHAT)
+- ✅ Work on `kremer-dev` branch (or a named feature branch)
+
+### Security Rules (MANDATORY — project-specific)
+
+**NEVER commit:**
+- ❌ `appsettings.Production.json` (contains secrets — already in .gitignore)
+- ❌ AWS credentials, DB passwords, SMTP passwords
+- ❌ `.env` files with secrets
+- ❌ Any file containing connection strings with real passwords
+
+**ALWAYS:**
+- ✅ Use `appsettings.json` for dev/placeholder values only
+- ✅ Use `appsettings.Production.json` (not tracked) on the server for real secrets
+- ✅ Rotate credentials before pushing if accidentally committed
 
 ### File Organization (MANDATORY)
 
 **ALWAYS required:**
 - ✅ Follow FILE_ORGANIZATION_DIRECTIVE for ALL file operations
 - ✅ Session notes in `sessions/` directory ONLY
-- ✅ Pattern: `sessions/YYYY-MM-DD_description.md`
+- ✅ Pattern: `sessions/recent/YYYY-MM-DD_description.md`
 - ✅ Documentation categorized by PURPOSE
 - ✅ NO files in project root unless on allowed list
 
 **Allowed Root Files ONLY:**
-- README.md
-- MASTER_TODO_AND_PROJECT_PLAN.md
-- PROJECT_STRUCTURE.md
-- .gitignore, .gitattributes
-- LICENSE, CHANGELOG.md
-- package.json, pom.xml, etc. (build files)
+- `README.md`, `CLAUDE.md`
+- `MASTER_TODO.md`, `MASTER_PROJECT_PLAN.md`, `NEXT_STEPS.md`
+- `.gitignore`, `.gitattributes`, `.editorconfig`
+- `WTEFileUploader.sln`
+- `LICENSE`, `CHANGELOG.md`
 
 ---
 
-## 📂 Key Paths
+## 📂 Key Paths — FileUploader-WL
 
-**Planning:**
-- Master TODO: `MASTER_TODO.md`
-- Master Plan: `MASTER_PROJECT_PLAN.md`
-- Next Steps: `NEXT_STEPS.md`
-- README: `README.md`
+### Planning & Tasks
+| File | Purpose |
+|------|---------|
+| `NEXT_STEPS.md` | Immediate tasks and blocking issues |
+| `MASTER_TODO.md` | Full prioritized task list (32 items, 63% complete) |
+| `MASTER_PROJECT_PLAN.md` | High-level project strategy and phases |
+| `README.md` | Project overview and setup instructions |
 
-**Sessions:**
-- Recent: `sessions/recent/` (last 10)
-- Archive: `sessions/archive/YYYY-MM/`
+### Source Code
+| Path | Purpose |
+|------|---------|
+| `WTEFileUploader/` | Main ASP.NET Core 9 Razor Pages application |
+| `WTEFileUploader/appsettings.json` | All config (DB, AWS, email, branding) |
+| `WTEFileUploader/Program.cs` | App startup, DI registration, seeder |
+| `WTEFileUploader/Config/BrandingResolver.cs` | Per-domain branding + subdomain routing |
+| `WTEFileUploader/Data/ClientDomainSeeder.cs` | Idempotent 7-client white-label seeder |
+| `WTEFileUploader/Pages/Admin/` | Admin dashboard (Domains, Admins, Logs) |
+| `WTEFileUploader/Pages/Client/` | Client stats portal (Login, Dashboard, Download) |
+| `WTEFileUploader/Migrations/` | EF Core migration history |
+| `WTEFileUploader.Tests/` | xUnit test project |
 
-**Documentation:**
-- Reports: `docs/reports/`
-- Setup: `docs/setup/`
-- Guides: `docs/guides/`
-- Reference: `docs/reference/`
-- Architecture: `docs/architecture/`
+### Deployment & CI/CD
+| Path | Purpose |
+|------|---------|
+| `.github/workflows/deploy-to-iis.yml` | Main IIS deployment workflow |
+| `.github/workflows/stage-build-test.yml` | Build and test workflow |
+| `.github/workflows/SETUP_GUIDE.md` | Step-by-step production deployment guide |
+| `.github/workflows/IIS_DEPLOYMENT_GUIDE.md` | IIS configuration reference |
 
-**Directives:**
-- Active: `.claude/` directory
-- Startup: `.claude/SESSION_STARTUP_DIRECTIVE.md`
-- File Org: `.claude/FILE_ORGANIZATION_DIRECTIVE.md`
-- Git: `.claude/git-workflow-directive.md`
-- Session Template: `.claude/SESSION_SUMMARY_TEMPLATE.md`
+### Data & Seeds
+| Path | Purpose |
+|------|---------|
+| `data/seeds/` | SQL and PowerShell seed scripts |
+| `data/migrations/` | Standalone migration scripts |
+| `docs/setup/seed-clients.ps1` | PowerShell fallback seeder |
+| `docs/setup/seed-white-label-clients.sql` | SQL-direct seed for 7 clients |
+
+### Sessions & Directives
+| Path | Purpose |
+|------|---------|
+| `sessions/recent/` | Last 10 session summaries |
+| `sessions/archive/YYYY-MM/` | Older session summaries |
+| `.claude/SESSION_STARTUP_DIRECTIVE.md` | This file |
+| `.claude/FILE_ORGANIZATION_DIRECTIVE.md` | File placement rules |
+| `.claude/git-workflow-directive.md` | Git safety rules and commit standards |
+| `.claude/SESSION_SUMMARY_TEMPLATE.md` | End-of-session documentation template |
 
 ---
 
-## 🔄 Session End Protocol - MANDATORY
+## 🔄 Session End Protocol — MANDATORY
 
 **Required at EVERY session end (NO EXCEPTIONS):**
 
-1. **Update TODO if major work** (phase completion, significant deliverables)
-2. **Update NEXT_STEPS.md if significant work** (phase change, task completion)
-3. **Create session summary** (MANDATORY - use SESSION_SUMMARY_TEMPLATE.md)
+1. **Update `MASTER_TODO.md`** if tasks were completed or added
+2. **Update `NEXT_STEPS.md`** if current phase changed or tasks shifted
+3. **Create session summary** (MANDATORY — use `SESSION_SUMMARY_TEMPLATE.md`)
    - Save to: `sessions/recent/YYYY-MM-DD_description.md`
-   - Use condensed template if available
-   - **CRITICAL:** Session notes MUST be created after ANY of the following:
-     - Bug fixes
-     - Feature implementations
-     - Updates or modifications
-     - Configuration changes
-     - Any code or documentation work
+   - **REQUIRED after:** bug fixes, features, config changes, any code work
 4. **Verify checklist:**
-   - [ ] NEXT_STEPS.md accurate
-   - [ ] TODO updated (if needed)
-   - [ ] Session summary created
-   - [ ] All commits pushed
-   - [ ] On safe branch
-5. **Push all commits** (REQUIRED)
-
-**NEXT_STEPS.md Maintenance (CRITICAL):**
-- Update: Date, phase, next tasks, recent completion, git status
-- Keep: 5-7 next tasks only (immediate focus)
-- Time: ~2 minutes
-- **Update ALWAYS at:** Phase transitions, major milestones, significant completions
+   - [ ] `NEXT_STEPS.md` accurate and up-to-date
+   - [ ] `MASTER_TODO.md` updated (checkboxes, new items)
+   - [ ] Session summary created in `sessions/recent/`
+   - [ ] All commits pushed to `origin/kremer-dev`
+   - [ ] On safe branch (`kremer-dev` or `feature/*`)
+   - [ ] No secrets in committed files
+5. **Push all commits** to `origin/kremer-dev` (REQUIRED)
 
 ---
 
-## 🎯 Mode Selection Guidance
+## 🎯 Project Context — FileUploader-WL
 
-### Use Quick Mode When:
-- ✅ Resuming work from previous session
-- ✅ Task list is clear and up-to-date
-- ✅ No major context needed
-- ✅ Continuation of current phase
-- ✅ Time-sensitive tasks
+### Current State (as of 2026-02-26)
+- **Phase:** Feature-complete v1 — awaiting production deployment
+- **Progress:** 20/32 tasks complete (63%)
+- **Branch:** `kremer-dev` (working branch) → `main` (production)
+- **Remote:** https://github.com/KremerWTE/White-Lablel-Fileuploader
 
-### Use Balanced Mode When:
-- 🔄 Starting new phase
-- 🔄 Need project-wide context
-- 🔄 Planning next steps
-- 🔄 First session after break (>1 day)
-- 🔄 Task dependencies unclear
+### Blocking Issues
+1. **No remote configured yet** — push to `origin/kremer-dev` first
+2. **IIS server not configured** — see `.github/workflows/SETUP_GUIDE.md`
+3. **No logo URLs for white-label clients** — Admin → Domains → Edit each
+4. **Credential security decision pending** — `appsettings.json` has secrets in git
 
-### Use Comprehensive Mode When:
-- 🚨 Major architectural decisions
-- 🚨 Cross-phase planning
-- 🚨 Repository-wide changes
-- 🚨 First session on project
-- 🚨 Critical decision points
+### White-Label Clients (7 seeded)
+HIPAADocs, HiredTechs, DashboardasaService, Prop-Trax, Moblz, LegacySafe, RBC
+
+### Tech Stack
+- **Runtime:** .NET 9 ASP.NET Core Razor Pages
+- **Database:** MySQL (EF Core)
+- **Storage:** AWS S3 (presigned URLs, chunked upload up to 5 GB)
+- **Email:** SocketLabs SMTP
+- **Auth:** OTP (magic code) for admin and client portal
+- **Deployment:** GitHub Actions → IIS on Windows Server (wte_apps3 runner)
 
 ---
 
 ## 📊 Token Budget Optimization
 
-**Quick Mode:** ~400 tokens (NEXT_STEPS only)
-- 93% reduction vs full context
-- +4,900 tokens for work
-- Fastest startup (<5s)
-
-**Balanced Mode:** ~3-5k tokens (TODO + session + NEXT_STEPS)
-- 60-70% reduction vs full context
-- Good balance of context and efficiency
-- Moderate startup (~10s)
-
-**Comprehensive Mode:** ~8-12k tokens (all context)
-- Full project understanding
-- Use sparingly (5% of sessions)
-- Slower startup (~15s)
+| Mode | Tokens | Reduction | Best For |
+|------|--------|-----------|----------|
+| Quick | ~400 | 93% | Continuation work (80% of sessions) |
+| Balanced | ~3–5k | 60–70% | Phase transitions (15% of sessions) |
+| Comprehensive | ~8–12k | 0% baseline | Major planning (5% of sessions) |
 
 **Target:** 80% Quick, 15% Balanced, 5% Comprehensive
 
 ---
 
-## ⚡ Quick Reference
+## ⚡ Quick Reference Card
 
 **Every Session Start:**
-1. ⚠️ Check branch (MANDATORY)
-2. 🔄 Sync with remote (REQUIRED)
-3. 📖 Load NEXT_STEPS.md (or more if needed)
-4. 📝 Present summary
+1. ⚠️ Check branch — must be `kremer-dev` or `feature/*`
+2. 🔄 Sync: `git fetch origin && git pull origin kremer-dev`
+3. 📖 Load `NEXT_STEPS.md` (or more if needed)
+4. 📝 Present startup summary
 
 **Every Session End:**
-1. 📋 Update TODO (if major work)
-2. 📋 Update NEXT_STEPS (if significant)
-3. ✍️ Create session summary (MANDATORY)
+1. 📋 Update `MASTER_TODO.md` (mark completed, add new)
+2. 📋 Update `NEXT_STEPS.md` (reflect current state)
+3. ✍️ Create `sessions/recent/YYYY-MM-DD_description.md`
 4. ✅ Verify checklist
-5. ⬆️ Push commits (REQUIRED)
+5. ⬆️ Push to `origin/kremer-dev`
 
-**Protected Branches (NO COMMITS):**
-- main, master, dev, *beta*, *stage*, *prod*, *deploy*
+**Protected Branches (NO DIRECT COMMITS):**
+`main`, `master`, `dev`, `*beta*`, `*stage*`, `*prod*`, `*deploy*`
 
-**Safe Branches:**
-- feature/*, fix/*, bugfix/*, hotfix/*, username_*, *dev* (not "dev" alone)
+**Working Branch:** `kremer-dev`
 
 ---
 
-**Condensed Version** | **Full Protocol:** `templates/directives/restrictive/SESSION_STARTUP_DIRECTIVE.md`
-**Tier:** Restrictive (Maximum Safety) | **Version:** v1.2
+**Project:** FileUploader-WL | **Tier:** Restrictive (Maximum Safety) | **Version:** v1.4
