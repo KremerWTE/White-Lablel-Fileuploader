@@ -65,11 +65,13 @@ PublishProfiles/
 # FileUploader-WL — Project-Specific Exclusions
 # ============================================================
 
-# ASP.NET Core production secrets — NEVER commit these
+# ASP.NET Core secrets — only the base file with placeholders is tracked
+# Development and Production overrides contain real credentials — never commit them
+appsettings.Development.json
 appsettings.Production.json
 appsettings.*.json
 !appsettings.json
-!appsettings.Development.json
+!appsettings.*.template.json
 
 # ASP.NET Core Data Protection keys
 **/DataProtection-Keys/
