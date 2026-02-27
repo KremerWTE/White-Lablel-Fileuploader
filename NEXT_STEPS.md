@@ -1,8 +1,22 @@
 # Next Steps - WTE File Upload Portal
 
-**Last Updated:** 2026-02-26
-**Current Branch:** main
+**Last Updated:** 2026-02-27
+**Current Branch:** kremer-dev
 **Overall Progress:** Feature-complete for v1 (including client portal) — awaiting production deployment
+
+---
+
+## 🔴 URGENT — Credential Rotation Required (do this first)
+
+> Git history was purged of real credentials on 2026-02-27 via `git filter-repo`.
+> The old keys must be treated as **compromised** and rotated immediately.
+
+- [ ] **AWS** — Rotate Access Key ID + Secret in AWS IAM console, then update local `appsettings.Development.json`
+- [ ] **Database** — Change MySQL password, then update local `appsettings.Development.json`
+- [ ] **SMTP** — Rotate SocketLabs password, then update local `appsettings.Development.json`
+
+Use `WTEFileUploader/appsettings.Development.template.json` as the guide for what to fill in.
+`appsettings.Development.json` is now gitignored — safe to store real values there locally.
 
 ---
 
@@ -49,12 +63,7 @@
 ## 🔴 Blocking — Production Go-Live
 
 ### 1. Push to GitHub Remote
-**Status:** Local repo only — no remote configured
-**Action:** Provide the GitHub remote URL, then:
-```
-git remote add origin https://github.com/YOUR-ORG/YOUR-REPO.git
-git push -u origin main
-```
+**Status:** ✅ Done — remote configured, `kremer-dev` pushed to https://github.com/KremerWTE/White-Lablel-Fileuploader
 
 ### 2. Production Deployment
 **Status:** Pending IIS server setup
@@ -77,13 +86,11 @@ git push -u origin main
 - LegacySafe
 - RBC
 
-### 4. Credential Security Decision
-**Status:** DB password, AWS keys, and SMTP password are in `appsettings.json`
-which is tracked in git
-**Options:**
-- **Option A (recommended):** Add `appsettings.json` to `.gitignore`, rotate all
-  credentials, use `appsettings.Production.json` (not tracked) on the server
-- **Option B:** Keep as-is (current — accepts the risk)
+### 4. Credential Rotation
+**Status:** ⚠️ Credentials purged from git history (2026-02-27) — rotation still pending
+- `appsettings.Development.json` and `appsettings.Production.json` are now gitignored
+- Old credentials must be rotated — see URGENT section at the top of this file
+- After rotating, fill new values into local `appsettings.Development.json` (not tracked)
 
 ---
 
